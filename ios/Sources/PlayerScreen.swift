@@ -1,0 +1,120 @@
+import SwiftUI
+import AVKit
+
+struct PlayerScreen: View {
+    @EnvironmentObject var store: Store
+    let req: PlayRequest
+    @Environment(\.dismiss) var dismiss
+    @State private var failed = false
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Color.black.ignoresSafeArea()
+            if !failed {
+                PlayerHost(req: req,
+                           onProgress: { pos, dur in if !req.isLive { store.saveProgress(req.key, pos: pos, dur: dur, item: req.item) } },
+                           onFail: { failed = true })
+                    .ignoresSafeArea()
+            } else {
+                ExternalOptions(req: req)
+            }
+            Button { dismiss() } label: {
+                Image(systemName: "xmark").font(.system(size: 16, weight: .bold)).foregroundColor(.white)
+                    .frame(width: 38, height: 38).background(Color.black.opacity(0.55)).clipShape(Circle())
+            }.padding(16)
+        }
+        .environment(\.layoutDirection, .leftToRight)
+        .statusBarHidden(true)
+    }
+}
+
+struct ExternalOptions: View {
+    let req: PlayRequest
+    @Environment(\.openURL) var openURL
+    @State private var copied = false
+
+    private var link: String { (req.urls.last ?? req.urls.first)?.absoluteString ?? "" }
+    private var enc: String { link.addingPercentEncoding(withAllowedCharacters: CharacterSet(charactersIn: "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~")) ?? link }
+
+    var body: some View {
+        VStack(spacing: 14) {
+            Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 40)).foregroundColor(Color(hex: 0xFFB347))
+            Text("الصيغة غير مدعومة في المشغّل الداخلي").font(.system(size: 18, weight: .bold)).foregroundColor(.white)
+            Text("شغّله بمشغّل خارجي يدعم MKV والترميزات الأخرى").font(.system(size: 14)).foregroundColor(.dim).multilineTextAlignment(.center)
+            optionButton("تشغيل في VLC", "vlc-x-callback://x-callback-url/stream?url=" + enc)
+            optionButton("تشغيل في Infuse", "infuse://x-callback-url/play?url=" + enc)
+            Button { UIPasteboard.general.string = link; copied = true } label: {
+                Text(copied ? "تم نسخ الرابط ✓" : "نسخ الرابط").font(.system(size: 16, weight: .semibold)).foregroundColor(.white)
+                    .frame(maxWidth: 300).padding(.vertical, 12).background(Color.white.opacity(0.15)).clipShape(Capsule())
+            }
+        }.padding(24)
+    }
+
+    private func optionButton(_ title: String, _ scheme: String) -> some View {
+        Button { if let u = URL(string: scheme) { openURL(u) } } label: {
+            Text(title).font(.system(size: 16, weight: .bold)).foregroundColor(.white)
+                .frame(maxWidth: 300).padding(.vertical, 12)
+                .background(LinearGradient(colors: [.accent, .accent2], startPoint: .leading, endPoint: .trailing)).clipShape(Capsule())
+        }
+    }
+}
+
+struct PlayerHost: UIViewControllerRepresentable {
+    let req: PlayRequest
+    let onProgress: (Double, Double) -> Void
+    let onFail: () -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(self) }
+
+    func makeUIViewController(context: Context) -> AVPlayerViewController {
+        let vc = AVPlayerViewController()
+        vc.allowsPictureInPicturePlayback = true
+        vc.entersFullScreenWhenPlaybackBegins = false
+        context.coordinator.vc = vc
+        context.coordinator.start(0)
+        return vc
+    }
+
+    func updateUIViewController(_ vc: AVPlayerViewController, context: Context) {}
+
+    static func dismantleUIViewController(_ vc: AVPlayerViewController, coordinator: Coordinator) { coordinator.teardown() }
+
+    final class Coordinator {
+        var parent: PlayerHost
+        weak var vc: AVPlayerViewController?
+        var player: AVPlayer?
+        var timeObs: Any?
+        var statusObs: NSKeyValueObservation?
+
+        init(_ p: PlayerHost) { parent = p }
+
+        func start(_ i: Int) {
+            teardown()
+            guard i < parent.req.urls.count else { DispatchQueue.main.async { self.parent.onFail() }; return }
+            let item = AVPlayerItem(url: parent.req.urls[i])
+            item.preferredForwardBufferDuration = parent.req.isLive ? 12 : 30
+            let p = AVPlayer(playerItem: item)
+            p.automaticallyWaitsToMinimizeStalling = true
+            statusObs = item.observe(\.status, options: [.new]) { [weak self] it, _ in
+                if it.status == .failed { DispatchQueue.main.async { self?.start(i + 1) } }
+            }
+            let startAt = parent.req.start
+            if startAt > 5 { p.seek(to: CMTime(seconds: startAt, preferredTimescale: 600)) }
+            timeObs = p.addPeriodicTimeObserver(forInterval: CMTime(seconds: 5, preferredTimescale: 1), queue: .main) { [weak self, weak p] t in
+                let d = p?.currentItem?.duration.seconds ?? 0
+                self?.parent.onProgress(t.seconds, d.isFinite ? d : 0)
+            }
+            vc?.player = p
+            p.play()
+            player = p
+        }
+
+        func teardown() {
+            if let o = timeObs { player?.removeTimeObserver(o) }
+            timeObs = nil
+            statusObs?.invalidate(); statusObs = nil
+            player?.pause()
+            player = nil
+        }
+    }
+}

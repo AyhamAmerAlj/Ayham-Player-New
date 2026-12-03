@@ -1,0 +1,41 @@
+name: Build iOS IPA
+
+on:
+  push:
+    branches: [main]
+    paths: ['ios/**', '.github/workflows/ios.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate project
+        working-directory: ios
+        run: xcodegen generate
+      - name: Build (unsigned)
+        working-directory: ios
+        run: |
+          xcodebuild -project AyhamPlayer.xcodeproj -scheme AyhamPlayer -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            CURRENT_PROJECT_VERSION=${{ github.run_number }} build | tail -n 60
+      - name: Package IPA
+        working-directory: ios
+        run: |
+          APP=$(find build/Build/Products -name "AyhamPlayer.app" -maxdepth 3 | head -1)
+          mkdir -p Payload && cp -R "$APP" Payload/
+          zip -qr AyhamPlayer-iOS.ipa Payload
+          ls -la AyhamPlayer-iOS.ipa
+      - name: Publish (pre-release so Android "latest" is unaffected)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="ios-build-${{ github.run_number }}"
+          gh release create "$TAG" ios/AyhamPlayer-iOS.ipa --prerelease --title "iOS $TAG" --notes "IPA غير موقّع: وقّعه بشهادتك (Sideloadly / AltStore / Esign)." --target "${{ github.sha }}"
