@@ -43,6 +43,7 @@ struct LoginView: View {
                     Button {
                         Task {
                             busy = true; error = nil
+                            if user.trimmingCharacters(in: .whitespaces).isEmpty || pass.isEmpty { error = "اكتب اسم المستخدم وكلمة المرور (الحقل الأخير فارغ)"; busy = false; return }
                             error = await store.signIn(server: simple ? nil : server, user: user, pass: pass)
                             busy = false
                         }
@@ -64,7 +65,7 @@ struct LoginView: View {
     @ViewBuilder
     private func field(_ placeholder: String, text: Binding<String>, secure: Bool, ltr: Bool) -> some View {
         Group {
-            if secure { SecureField(placeholder, text: text) } else { TextField(placeholder, text: text) }
+            if secure { SecureField("", text: text, prompt: Text(placeholder).foregroundColor(.white.opacity(0.45))) } else { TextField("", text: text, prompt: Text(placeholder).foregroundColor(.white.opacity(0.45))) }
         }
         .textInputAutocapitalization(.never).autocorrectionDisabled()
         .keyboardType(secure ? .default : .URL)

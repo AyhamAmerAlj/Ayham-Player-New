@@ -50,14 +50,26 @@ struct XtreamAPI {
 
     private func fetch(_ action: String?, _ params: [String: String] = [:]) async throws -> Any {
         guard let u = makeURL(action, params) else { throw APIError.bad }
-        var r = URLRequest(url: u)
-        r.setValue("AyhamPlayer/1.0", forHTTPHeaderField: "User-Agent")
-        r.timeoutInterval = 90
-        let (d, resp) = try await URLSession.shared.data(for: r)
-        if let h = resp as? HTTPURLResponse, h.statusCode >= 400 {
-            if h.statusCode == 401 || h.statusCode == 403 { throw APIError.wrongCreds }
-            throw APIError.http(h.statusCode)
+        let cfg = URLSessionConfiguration.ephemeral
+        cfg.httpAdditionalHeaders = ["Accept": "*/*", "Accept-Encoding": "gzip"]
+        let session = URLSession(configuration: cfg)
+        let agents = ["AyhamPlayer/1.0", "okhttp/4.12.0", "VLC/3.0.20 LibVLC/3.0.20", "Lavf/60.3.100"]
+        var d = Data(); var last = 0
+        for (i, ua) in agents.enumerated() {
+            var r = URLRequest(url: u)
+            r.setValue(ua, forHTTPHeaderField: "User-Agent")
+            r.timeoutInterval = 90
+            let (data, resp) = try await session.data(for: r)
+            let code = (resp as? HTTPURLResponse)?.statusCode ?? 200
+            if code == 401 || code == 403 { throw APIError.wrongCreds }
+            if code >= 400 {
+                last = code
+                if i < agents.count - 1 { try? await Task.sleep(nanoseconds: 700_000_000); continue }
+                throw APIError.http(code)
+            }
+            d = data; last = 0; break
         }
+        if last != 0 { throw APIError.http(last) }
         return try JSONSerialization.jsonObject(with: d, options: [.fragmentsAllowed])
     }
 
