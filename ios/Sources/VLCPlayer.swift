@@ -14,6 +14,8 @@ final class VLCController: NSObject, ObservableObject, VLCMediaPlayerDelegate {
     @Published var subTracks: [(Int32, String)] = []
     @Published var curAudio: Int32 = -1
     @Published var curSub: Int32 = -1
+    @Published var lengthMs: Int32 = 0
+    @Published var rate: Float = 1
 
     var urls: [URL] = []
     var idx = 0
@@ -51,12 +53,14 @@ final class VLCController: NSObject, ObservableObject, VLCMediaPlayerDelegate {
         player.addPlaybackSlave(url, type: .subtitle, enforce: true)
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { self.refreshTracks() }
     }
+    func seekMs(_ ms: Int32) { player.time = VLCTime(int: max(0, ms)) }
     func nudgeDelay(_ d: Double) {
         subDelay = d == 0 ? 0 : subDelay + d
         player.currentVideoSubTitleDelay = Int(subDelay * 1_000_000)
     }
 
-    private func fmt(_ ms: Int32) -> String {
+    func setRate(_ r: Float) { player.rate = r; rate = r }
+    func fmt(_ ms: Int32) -> String {
         let t = Int(max(0, ms) / 1000)
         return t >= 3600 ? String(format: "%d:%02d:%02d", t / 3600, (t % 3600) / 60, t % 60) : String(format: "%d:%02d", t / 60, t % 60)
     }
@@ -87,7 +91,7 @@ final class VLCController: NSObject, ObservableObject, VLCMediaPlayerDelegate {
         let cur = player.time.intValue
         let len = player.media?.length.intValue ?? 0
         elapsed = fmt(cur)
-        if len > 0 { total = fmt(len); position = Double(cur) / Double(len) }
+        if len > 0 { total = fmt(len); position = Double(cur) / Double(len); lengthMs = len }
         if !seeked, start > 5, len > 0, started {
             seeked = true
             player.time = VLCTime(int: Int32(start * 1000))
@@ -110,14 +114,57 @@ struct VLCSurface: UIViewRepresentable {
     func updateUIView(_ uiView: UIView, context: Context) {}
 }
 
+struct Scrubber: View {
+    let value: Double
+    let label: (Double) -> String
+    let onCommit: (Double) -> Void
+    let onDragChange: (Bool) -> Void
+    @State private var dragging = false
+    @State private var drag = 0.0
+
+    var body: some View {
+        GeometryReader { g in
+            let w = max(g.size.width, 1)
+            let p = min(max(dragging ? drag : value, 0), 1)
+            let h: CGFloat = dragging ? 9 : 5
+            let r: CGFloat = dragging ? 12 : 6
+            ZStack(alignment: .leading) {
+                Capsule().fill(Color.white.opacity(0.22)).frame(height: h)
+                Capsule().fill(LinearGradient(colors: [.accent, .accent2], startPoint: .leading, endPoint: .trailing)).frame(width: w * p, height: h)
+                Circle().fill(Color.white).frame(width: r * 2, height: r * 2)
+                    .shadow(color: .accent2.opacity(0.8), radius: dragging ? 10 : 4)
+                    .offset(x: w * p - r)
+                if dragging {
+                    Text(label(p)).font(.system(size: 14, weight: .bold).monospacedDigit()).foregroundColor(.white)
+                        .padding(.horizontal, 12).padding(.vertical, 6).glassCapsule(interactive: false)
+                        .offset(x: min(max(w * p - 34, 0), w - 80), y: -44)
+                }
+            }
+            .frame(maxHeight: .infinity, alignment: .center)
+            .contentShape(Rectangle())
+            .gesture(DragGesture(minimumDistance: 0)
+                .onChanged { v in
+                    if !dragging { dragging = true; onDragChange(true); UIImpactFeedbackGenerator(style: .light).impactOccurred() }
+                    drag = min(max(v.location.x / w, 0), 1)
+                }
+                .onEnded { v in
+                    onCommit(min(max(v.location.x / w, 0), 1))
+                    withAnimation(.easeOut(duration: 0.15)) { dragging = false }
+                    onDragChange(false)
+                })
+            .animation(.spring(response: 0.25, dampingFraction: 0.75), value: dragging)
+        }.frame(height: 34)
+    }
+}
+
 struct VLCPlayerView: View {
     let req: PlayRequest
     let onProgress: (Double, Double) -> Void
     let onFail: () -> Void
+    let onClose: () -> Void
     @StateObject private var c = VLCController()
     @State private var show = true
-    @State private var dragging = false
-    @State private var dragPos = 0.0
+    @State private var scrubbing = false
     @State private var hideTask: DispatchWorkItem?
     @State private var importing = false
     @State private var askURL = false
@@ -127,10 +174,17 @@ struct VLCPlayerView: View {
     var body: some View {
         ZStack {
             VLCSurface(controller: c).ignoresSafeArea()
-            Color.clear.contentShape(Rectangle()).onTapGesture { toggleControls() }
-            if c.buffering { ProgressView().scaleEffect(1.6).tint(.white) }
+            HStack(spacing: 0) {
+                Color.clear.contentShape(Rectangle()).onTapGesture(count: 2) { if !req.isLive { c.skip(-10); flash("−10 ث") } }
+                Color.clear.contentShape(Rectangle()).onTapGesture(count: 2) { if !req.isLive { c.skip(10); flash("+10 ث") } }
+            }
+            Color.clear.contentShape(Rectangle()).onTapGesture { toggleControls() }.allowsHitTesting(!show || true)
+            if c.buffering { ProgressView().scaleEffect(1.7).tint(.white) }
             if show { controls.transition(.opacity) }
-            if let n = note { Text(n).font(.system(size: 14, weight: .semibold)).foregroundColor(.white).padding(.horizontal, 16).padding(.vertical, 10).glassCapsule(interactive: false).frame(maxHeight: .infinity, alignment: .top).padding(.top, 70) }
+            if let n = note {
+                Text(n).font(.system(size: 14, weight: .semibold)).foregroundColor(.white).padding(.horizontal, 16).padding(.vertical, 10)
+                    .glassCapsule(interactive: false).frame(maxHeight: .infinity, alignment: .top).padding(.top, 76)
+            }
         }
         .fileImporter(isPresented: $importing, allowedContentTypes: [.data, .text, .plainText]) { res in
             guard case .success(let u) = res else { return }
@@ -145,7 +199,6 @@ struct VLCPlayerView: View {
             Button("إلغاء", role: .cancel) {}
         }
         .onAppear {
-            // للأفلام: الصيغة الأصلية أولًا (mkv…) ثم m3u8
             c.urls = req.isLive ? req.urls : (req.urls.filter { $0.pathExtension != "m3u8" } + req.urls.filter { $0.pathExtension == "m3u8" })
             c.start = req.start; c.isLive = req.isLive
             c.onProgress = onProgress; c.onFail = onFail
@@ -154,34 +207,76 @@ struct VLCPlayerView: View {
         .onDisappear { c.stop() }
     }
 
+    // MARK: الواجهة
     private var controls: some View {
-        VStack {
-            HStack {
-                Spacer()
-                Text(req.title).font(.system(size: 14, weight: .semibold)).foregroundColor(.white).lineLimit(1).padding(.trailing, 60)
+        VStack(spacing: 0) {
+            HStack(spacing: 12) {
+                Button { onClose() } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "chevron.down").font(.system(size: 14, weight: .heavy))
+                        Text("رجوع").font(.system(size: 14, weight: .bold))
+                    }.foregroundColor(.white).padding(.horizontal, 16).frame(height: 40).glassCapsule()
+                }
+                Spacer(minLength: 8)
+                Text(req.title).font(.system(size: 15, weight: .heavy)).foregroundColor(.white).lineLimit(1).shadow(color: .black.opacity(0.7), radius: 6)
+                Spacer(minLength: 8)
+                if !req.isLive { speedMenu }
                 tracksMenu
-            }.padding(.top, 14).padding(.horizontal, 16)
+            }.padding(.top, 14).padding(.horizontal, 18)
+
             Spacer()
-            HStack(spacing: 44) {
-                if !req.isLive { roundBtn("gobackward.10") { c.skip(-10); scheduleHide() } }
-                roundBtn(c.playing ? "pause.fill" : "play.fill", big: true) { c.toggle(); scheduleHide() }
-                if !req.isLive { roundBtn("goforward.10") { c.skip(10); scheduleHide() } }
+            HStack(spacing: 56) {
+                if !req.isLive { skipBtn("gobackward.10", -10) }
+                Button { c.toggle(); scheduleHide() } label: {
+                    Image(systemName: c.playing ? "pause.fill" : "play.fill").font(.system(size: 36)).foregroundColor(.white)
+                        .frame(width: 88, height: 88).glassCircle()
+                }.buttonStyle(PressStyle())
+                if !req.isLive { skipBtn("goforward.10", 10) }
             }
             Spacer()
+
             if !req.isLive {
-                VStack(spacing: 4) {
-                    Slider(value: Binding(get: { dragging ? dragPos : c.position }, set: { dragPos = $0 }), in: 0...1) { e in
-                        dragging = e
-                        if !e { c.seek(dragPos); scheduleHide() }
-                    }.tint(.accent2)
-                    HStack { Text(c.elapsed); Spacer(); Text(c.total) }.font(.system(size: 12, weight: .medium).monospacedDigit()).foregroundColor(.white.opacity(0.85))
-                }.padding(.horizontal, 20).padding(.bottom, 24)
+                VStack(spacing: 2) {
+                    Scrubber(value: c.position,
+                             label: { p in c.fmt(Int32(p * Double(c.lengthMs))) },
+                             onCommit: { p in c.seek(p); scheduleHide() },
+                             onDragChange: { d in scrubbing = d; if d { hideTask?.cancel() } })
+                    HStack {
+                        Text(c.elapsed)
+                        Spacer()
+                        Text("−" + remaining)
+                    }.font(.system(size: 13, weight: .semibold).monospacedDigit()).foregroundColor(.white.opacity(0.85))
+                }.padding(.horizontal, 24).padding(.bottom, 22)
             } else {
-                Text("● مباشر").font(.system(size: 13, weight: .bold)).foregroundColor(.red).padding(.bottom, 24)
+                Label("مباشر", systemImage: "circle.fill").font(.system(size: 13, weight: .bold)).foregroundColor(.white)
+                    .padding(.horizontal, 14).padding(.vertical, 7).glassCapsule(interactive: false).padding(.bottom, 24)
             }
         }
-        .background(LinearGradient(colors: [.black.opacity(0.6), .clear, .black.opacity(0.7)], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
+        .background(LinearGradient(stops: [.init(color: .black.opacity(0.65), location: 0), .init(color: .clear, location: 0.3), .init(color: .clear, location: 0.6), .init(color: .black.opacity(0.75), location: 1)], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
         .environment(\.layoutDirection, .leftToRight)
+    }
+
+    private var remaining: String {
+        guard c.lengthMs > 0 else { return c.total }
+        return c.fmt(max(0, c.lengthMs - Int32(c.position * Double(c.lengthMs))))
+    }
+
+    private func skipBtn(_ icon: String, _ s: Int32) -> some View {
+        Button { c.skip(s); scheduleHide() } label: {
+            Image(systemName: icon).font(.system(size: 34, weight: .regular)).foregroundColor(.white)
+                .frame(width: 64, height: 64).shadow(color: .black.opacity(0.6), radius: 8)
+        }.buttonStyle(PressStyle())
+    }
+
+    private var speedMenu: some View {
+        Menu {
+            ForEach([Float(0.75), 1, 1.25, 1.5, 2], id: \.self) { r in
+                Button { c.setRate(r); flash("السرعة \(r == 1 ? "عادية" : String(format: "%gx", r))") } label: { Label(String(format: "%gx", r), systemImage: c.rate == r ? "checkmark" : "speedometer") }
+            }
+        } label: {
+            Text(c.rate == 1 ? "1x" : String(format: "%gx", c.rate)).font(.system(size: 13, weight: .heavy)).foregroundColor(.white)
+                .frame(width: 44, height: 40).glassCapsule()
+        }
     }
 
     private var tracksMenu: some View {
@@ -208,22 +303,16 @@ struct VLCPlayerView: View {
                 Button { c.nudgeDelay(0); flash("تم تصفير التزامن") } label: { Label("تصفير التزامن", systemImage: "arrow.counterclockwise") }
             }
         } label: {
-            Image(systemName: "captions.bubble.fill").font(.system(size: 18)).foregroundColor(.white)
-                .frame(width: 38, height: 38).glassCircle()
-        }
-    }
-
-    private func roundBtn(_ icon: String, big: Bool = false, _ a: @escaping () -> Void) -> some View {
-        Button(action: a) {
-            Image(systemName: icon).font(.system(size: big ? 34 : 26)).foregroundColor(.white)
-                .frame(width: big ? 78 : 56, height: big ? 78 : 56).glassCircle()
+            Image(systemName: "captions.bubble.fill").font(.system(size: 17)).foregroundColor(.white)
+                .frame(width: 44, height: 40).glassCapsule()
         }
     }
 
     private func flash(_ t: String) {
         withAnimation { note = t }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { withAnimation { note = nil } }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.0) { withAnimation { note = nil } }
     }
+
     private func downloadSub() {
         guard let u = URL(string: subURL.trimmingCharacters(in: .whitespaces)) else { flash("رابط غير صالح"); return }
         URLSession.shared.downloadTask(with: u) { tmp, resp, _ in
@@ -237,10 +326,10 @@ struct VLCPlayerView: View {
         }.resume()
     }
 
-    private func toggleControls() { withAnimation(.easeInOut(duration: 0.2)) { show.toggle() }; if show { scheduleHide() } }
+    private func toggleControls() { withAnimation(.easeInOut(duration: 0.22)) { show.toggle() }; if show { scheduleHide() } }
     private func scheduleHide() {
         hideTask?.cancel()
-        let w = DispatchWorkItem { withAnimation(.easeInOut(duration: 0.25)) { show = false } }
+        let w = DispatchWorkItem { if !scrubbing { withAnimation(.easeInOut(duration: 0.28)) { show = false } } }
         hideTask = w
         DispatchQueue.main.asyncAfter(deadline: .now() + 4, execute: w)
     }

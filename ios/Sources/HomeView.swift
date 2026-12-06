@@ -37,6 +37,7 @@ struct HomeView: View {
 struct HeroCarousel: View {
     @EnvironmentObject var store: Store
     let items: [Item]
+    var height: CGFloat = 560
     @State private var page = 0
     private let timer = Timer.publish(every: 7, on: .main, in: .common).autoconnect()
 
@@ -46,7 +47,7 @@ struct HeroCarousel: View {
                 ZStack(alignment: .bottomLeading) {
                     NavigationLink(value: it) {
                         ZStack(alignment: .bottom) {
-                            RemoteImage(url: it.image).frame(height: 560).clipped()
+                            RemoteImage(url: it.image).frame(height: height).clipped()
                             LinearGradient(stops: [.init(color: .clear, location: 0.35), .init(color: Color.bg.opacity(0.7), location: 0.7), .init(color: Color.bg, location: 1)], startPoint: .top, endPoint: .bottom)
                         }
                     }.buttonStyle(.plain)
@@ -83,7 +84,7 @@ struct HeroCarousel: View {
             }
         }
         .tabViewStyle(.page(indexDisplayMode: .always))
-        .frame(height: 560)
+        .frame(height: height)
         .onReceive(timer) { _ in withAnimation(.easeInOut(duration: 0.6)) { page = (page + 1) % max(items.count, 1) } }
     }
 }

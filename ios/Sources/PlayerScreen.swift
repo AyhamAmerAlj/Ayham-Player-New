@@ -18,7 +18,8 @@ struct PlayerScreen: View {
             if !failed && (useVLC || needsVLC) {
                 VLCPlayerView(req: req,
                               onProgress: { pos, dur in store.saveProgress(req.key, pos: pos, dur: dur, item: req.item) },
-                              onFail: { failed = true })
+                              onFail: { failed = true },
+                              onClose: { dismiss() })
                     .ignoresSafeArea()
             } else if !failed {
                 PlayerHost(req: req,
@@ -28,10 +29,14 @@ struct PlayerScreen: View {
             } else {
                 ExternalOptions(req: req)
             }
-            Button { dismiss() } label: {
-                Image(systemName: "xmark").font(.system(size: 16, weight: .bold)).foregroundColor(.white)
-                    .frame(width: 38, height: 38).glassCircle()
-            }.padding(16)
+            if failed || !(useVLC || needsVLC) {
+                Button { dismiss() } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "chevron.down").font(.system(size: 14, weight: .heavy))
+                        Text("رجوع").font(.system(size: 14, weight: .bold))
+                    }.foregroundColor(.white).padding(.horizontal, 16).frame(height: 40).glassCapsule()
+                }.padding(16)
+            }
         }
         .environment(\.layoutDirection, .leftToRight)
         .statusBarHidden(true)

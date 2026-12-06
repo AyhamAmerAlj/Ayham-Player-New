@@ -3,11 +3,13 @@ import SwiftUI
 struct BrowseView: View {
     @EnvironmentObject var store: Store
     let kind: Kind
-    @State private var sel = "recent"
-    @State private var q = ""
+    @State private var sel = "rows"
+    @State private var showSearch = false
 
-    private var items: [Item] {
-        if q.count >= 2 { return store.search(q, kinds: [kind]) }
+    private var heroItems: [Item] {
+        Array((store.recentAdded[kind] ?? []).filter { !$0.image.isEmpty && $0.rating >= 5 }.prefix(6))
+    }
+    private var gridItems: [Item] {
         switch sel {
         case "recent": return store.recentAdded[kind] ?? []
         case "top": return Array((store.lists[kind] ?? []).filter { $0.rating > 0 }.sorted { $0.rating > $1.rating }.prefix(150))
@@ -15,37 +17,59 @@ struct BrowseView: View {
         default: return store.byCat[kind]?[sel] ?? []
         }
     }
+    private var continueItems: [Item] { store.recent.filter { $0.kind == kind } }
 
     var body: some View {
         ZStack {
             Backdrop()
-            VStack(spacing: 8) {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        Chip(text: "الجديد", selected: sel == "recent") { sel = "recent" }
-                        Chip(text: "الأعلى ★", selected: sel == "top") { sel = "top" }
-                        Chip(text: "الكل", selected: sel == "all") { sel = "all" }
-                        ForEach(store.cats[kind] ?? []) { c in Chip(text: c.name, selected: sel == c.id) { sel = c.id } }
-                    }.padding(.horizontal, 16)
-                }.padding(.top, 6)
-
-                if store.loading.contains(kind) && (store.lists[kind] ?? []).isEmpty {
-                    Spacer(); ProgressView("جارٍ التحميل…").tint(.white); Spacer()
-                } else {
-                    ScrollView {
-                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 12)], spacing: 16) {
-                            ForEach(items, id: \.key) { it in
-                                NavigationLink(value: it) { PosterCard(item: it, width: 104) }.buttonStyle(.plain)
+            if store.loading.contains(kind) && (store.lists[kind] ?? []).isEmpty {
+                ProgressView("جارٍ التحميل…").tint(.white)
+            } else {
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 22) {
+                        if sel == "rows" {
+                            if !heroItems.isEmpty { HeroCarousel(items: heroItems, height: 540) }
+                            chips.padding(.top, heroItems.isEmpty ? 90 : -14)
+                            PosterRow(title: "تابع المشاهدة", items: continueItems)
+                            TopRow(title: "الأعلى 10 · " + kind.title, items: Array((store.lists[kind] ?? []).filter { $0.rating > 0 && !$0.image.isEmpty }.sorted { $0.rating > $1.rating }.prefix(10)))
+                            PosterRow(title: "أُضيف حديثًا", items: Array((store.recentAdded[kind] ?? []).prefix(30)))
+                            ForEach((store.cats[kind] ?? []).prefix(14)) { c in
+                                PosterRow(title: c.name, items: Array((store.byCat[kind]?[c.id] ?? []).prefix(24)))
                             }
-                        }.padding(16)
-                        if items.isEmpty { Text("لا توجد عناصر").foregroundColor(.dim).padding(.top, 40) }
-                    }
-                }
+                        } else {
+                            Text(kind.title).font(.system(size: 34, weight: .black)).foregroundColor(.white).padding(.horizontal, 16).padding(.top, 84)
+                            chips
+                            LazyVGrid(columns: [GridItem(.adaptive(minimum: 108), spacing: 12)], spacing: 18) {
+                                ForEach(gridItems, id: \.key) { it in
+                                    NavigationLink(value: it) { PosterCard(item: it, width: 108) }.buttonStyle(PressStyle())
+                                }
+                            }.padding(.horizontal, 16)
+                            if gridItems.isEmpty { Text("لا توجد عناصر").foregroundColor(.dim).frame(maxWidth: .infinity).padding(.top, 40) }
+                        }
+                    }.padding(.bottom, 40)
+                }.ignoresSafeArea(edges: .top)
             }
         }
-        .navigationTitle(kind.title).navigationBarTitleDisplayMode(.large)
-        .searchable(text: $q, prompt: "ابحث في " + kind.title)
+        .toolbarBackground(.hidden, for: .navigationBar)
+        .toolbar {
+            ToolbarItem(placement: .navigationBarLeading) {
+                Button { showSearch = true } label: { Image(systemName: "magnifyingglass").foregroundColor(.white).frame(width: 38, height: 38).glassCircle() }
+            }
+        }
         .navigationDestination(for: Item.self) { DetailView(item: $0) }
+        .sheet(isPresented: $showSearch) { NavigationStack { SearchView().navigationDestination(for: Item.self) { DetailView(item: $0) } } }
+    }
+
+    private var chips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                Chip(text: "الرئيسية", selected: sel == "rows") { withAnimation(.easeInOut(duration: 0.2)) { sel = "rows" } }
+                Chip(text: "الجديد", selected: sel == "recent") { sel = "recent" }
+                Chip(text: "الأعلى ★", selected: sel == "top") { sel = "top" }
+                Chip(text: "الكل", selected: sel == "all") { sel = "all" }
+                ForEach(store.cats[kind] ?? []) { c in Chip(text: c.name, selected: sel == c.id) { sel = c.id } }
+            }.padding(.horizontal, 16)
+        }
     }
 }
 
