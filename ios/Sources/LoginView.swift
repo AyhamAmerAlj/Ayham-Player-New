@@ -117,7 +117,7 @@ struct LoginView: View {
         .textInputAutocapitalization(.never).autocorrectionDisabled()
         .keyboardType(secure ? .default : .URL)
         .foregroundColor(.white).padding(14)
-        .background(RoundedRectangle(cornerRadius: 12, style: .continuous).fill(Color.white.opacity(0.09)))
+        .glass(radius: 14)
         .environment(\.layoutDirection, ltr ? .leftToRight : .rightToLeft)
     }
 }

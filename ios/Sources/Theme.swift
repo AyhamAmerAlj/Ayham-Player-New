@@ -15,16 +15,63 @@ extension Color {
 
 struct Backdrop: View {
     var body: some View {
-        LinearGradient(colors: [Color(hex: 0x1A0B3A), .bg, Color(hex: 0x05020B)], startPoint: .topLeading, endPoint: .bottomTrailing).ignoresSafeArea()
+        ZStack {
+            LinearGradient(colors: [Color(hex: 0x1A0B3A), .bg, Color(hex: 0x05020B)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            Circle().fill(Color.accent.opacity(0.35)).frame(width: 360).blur(radius: 90).offset(x: -140, y: -260)
+            Circle().fill(Color.accent2.opacity(0.22)).frame(width: 300).blur(radius: 100).offset(x: 160, y: 300)
+        }.ignoresSafeArea()
+    }
+}
+
+// MARK: - Liquid Glass (iOS 26+) مع بديل زجاجي لما قبله
+extension View {
+    @ViewBuilder func glass(radius: CGFloat = 18, interactive: Bool = false) -> some View {
+        let shape = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            if interactive { self.glassEffect(.regular.interactive(), in: shape) } else { self.glassEffect(.regular, in: shape) }
+        } else { self.background(.ultraThinMaterial, in: shape).overlay(shape.stroke(Color.white.opacity(0.14), lineWidth: 1)) }
+        #else
+        self.background(.ultraThinMaterial, in: shape).overlay(shape.stroke(Color.white.opacity(0.14), lineWidth: 1))
+        #endif
+    }
+
+    @ViewBuilder func glassCapsule(interactive: Bool = true) -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            if interactive { self.glassEffect(.regular.interactive(), in: Capsule()) } else { self.glassEffect(.regular, in: Capsule()) }
+        } else { self.background(.ultraThinMaterial, in: Capsule()).overlay(Capsule().stroke(Color.white.opacity(0.16), lineWidth: 1)) }
+        #else
+        self.background(.ultraThinMaterial, in: Capsule()).overlay(Capsule().stroke(Color.white.opacity(0.16), lineWidth: 1))
+        #endif
+    }
+
+    @ViewBuilder func glassCircle(interactive: Bool = true) -> some View {
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            if interactive { self.glassEffect(.regular.interactive(), in: Circle()) } else { self.glassEffect(.regular, in: Circle()) }
+        } else { self.background(.ultraThinMaterial, in: Circle()).overlay(Circle().stroke(Color.white.opacity(0.16), lineWidth: 1)) }
+        #else
+        self.background(.ultraThinMaterial, in: Circle()).overlay(Circle().stroke(Color.white.opacity(0.16), lineWidth: 1))
+        #endif
+    }
+}
+
+struct PressStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .scaleEffect(configuration.isPressed ? 0.95 : 1)
+            .opacity(configuration.isPressed ? 0.85 : 1)
+            .animation(.spring(response: 0.28, dampingFraction: 0.7), value: configuration.isPressed)
     }
 }
 
 struct RemoteImage: View {
     let url: String
     var body: some View {
-        AsyncImage(url: URL(string: url)) { phase in
+        AsyncImage(url: URL(string: url), transaction: Transaction(animation: .easeOut(duration: 0.3))) { phase in
             switch phase {
-            case .success(let img): img.resizable().scaledToFill()
+            case .success(let img): img.resizable().scaledToFill().transition(.opacity)
             default: ZStack { Color.surface; Image(systemName: "film").foregroundColor(.dim.opacity(0.5)) }
             }
         }
@@ -82,8 +129,8 @@ struct Pill: View {
     let text: String
     var body: some View {
         Text(text).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(hex: 0xE5DEF5))
-            .padding(.horizontal, 10).padding(.vertical, 3)
-            .overlay(Capsule().stroke(Color.white.opacity(0.25), lineWidth: 1)).background(Capsule().fill(Color.black.opacity(0.25)))
+            .padding(.horizontal, 10).padding(.vertical, 4)
+            .glassCapsule(interactive: false)
     }
 }
 
@@ -94,9 +141,10 @@ struct Chip: View {
     var body: some View {
         Button(action: action) {
             Text(text).font(.system(size: 14, weight: selected ? .bold : .medium)).foregroundColor(.white)
-                .padding(.horizontal, 14).padding(.vertical, 7)
-                .background(Capsule().fill(selected ? AnyShapeStyle(LinearGradient(colors: [.accent, .accent2], startPoint: .leading, endPoint: .trailing)) : AnyShapeStyle(Color.white.opacity(0.1))))
-        }.buttonStyle(.plain)
+                .padding(.horizontal, 14).padding(.vertical, 8)
+                .background { if selected { Capsule().fill(LinearGradient(colors: [.accent, .accent2], startPoint: .leading, endPoint: .trailing)) } }
+                .glassCapsule()
+        }.buttonStyle(PressStyle())
     }
 }
 
@@ -110,9 +158,38 @@ struct PosterRow: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     LazyHStack(alignment: .top, spacing: 12) {
                         ForEach(items, id: \.key) { it in
-                            NavigationLink(value: it) { PosterCard(item: it) }.buttonStyle(.plain)
+                            NavigationLink(value: it) { PosterCard(item: it, width: 120) }.buttonStyle(PressStyle())
                         }
                     }.padding(.horizontal, 16)
+                }
+            }
+        }
+    }
+}
+
+struct TopRow: View {
+    let title: String
+    let items: [Item]
+    var body: some View {
+        if items.count >= 3 {
+            VStack(alignment: .leading, spacing: 10) {
+                SectionTitle(text: title)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(alignment: .bottom, spacing: 0) {
+                        ForEach(Array(items.prefix(10).enumerated()), id: \.element.key) { i, it in
+                            NavigationLink(value: it) {
+                                HStack(alignment: .bottom, spacing: -22) {
+                                    Text("\(i + 1)")
+                                        .font(.system(size: 120, weight: .black, design: .rounded)).italic()
+                                        .foregroundStyle(LinearGradient(colors: [Color.white.opacity(0.9), Color.white.opacity(0.15)], startPoint: .top, endPoint: .bottom))
+                                        .shadow(color: .black.opacity(0.6), radius: 8).frame(width: i == 9 ? 150 : 84, alignment: .trailing)
+                                    RemoteImage(url: it.image).frame(width: 104, height: 156)
+                                        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
+                                        .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.white.opacity(0.1), lineWidth: 1))
+                                }
+                            }.buttonStyle(PressStyle())
+                        }
+                    }.padding(.horizontal, 12).environment(\.layoutDirection, .leftToRight)
                 }
             }
         }

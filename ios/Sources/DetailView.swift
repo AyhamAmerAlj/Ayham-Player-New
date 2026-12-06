@@ -38,14 +38,14 @@ struct DetailView: View {
 
                     HStack(spacing: 10) {
                         if item.kind == .movie {
-                            Button { store.playMovie(item) } label: {
+                            Button { UIImpactFeedbackGenerator(style: .medium).impactOccurred(); store.playMovie(item) } label: {
                                 Label(store.fraction(item.key) > 0.02 ? "أكمل المشاهدة" : "شاهد الآن", systemImage: "play.fill").font(.system(size: 17, weight: .bold))
                                     .frame(maxWidth: .infinity).padding(.vertical, 13).foregroundColor(Color(hex: 0x1A0B33)).background(Color.white).clipShape(Capsule())
                             }
                         }
                         Button { store.toggleFav(item) } label: {
                             Image(systemName: store.isFav(item) ? "heart.fill" : "heart").font(.system(size: 20))
-                                .frame(width: 50, height: 48).foregroundColor(store.isFav(item) ? .accent2 : .white).background(Color.white.opacity(0.15)).clipShape(Circle())
+                                .frame(width: 50, height: 48).foregroundColor(store.isFav(item) ? .accent2 : .white).glassCircle()
                         }
                     }.padding(.horizontal, 16)
 
@@ -95,8 +95,8 @@ struct DetailView: View {
                         Spacer(minLength: 0)
                         Image(systemName: store.fraction(e.key) > 0.92 ? "checkmark.circle.fill" : "play.circle").foregroundColor(store.fraction(e.key) > 0.92 ? .green : .white.opacity(0.8)).font(.system(size: 22))
                     }
-                    .padding(8).background(RoundedRectangle(cornerRadius: 14).fill(Color.white.opacity(0.07)))
-                }.buttonStyle(.plain)
+                    .padding(8).glass(radius: 14)
+                }.buttonStyle(PressStyle())
             }
         }.padding(.horizontal, 16)
     }

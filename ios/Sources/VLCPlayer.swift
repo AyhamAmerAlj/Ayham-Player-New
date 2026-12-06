@@ -1,4 +1,5 @@
 import SwiftUI
+import UniformTypeIdentifiers
 import MobileVLCKit
 
 /// المشغّل الداخلي الشامل: يشغّل MKV وAVI وكل الترميزات (HEVC/AC3/DTS…) مع مسارات الصوت والترجمة.
@@ -45,13 +46,22 @@ final class VLCController: NSObject, ObservableObject, VLCMediaPlayerDelegate {
     func seek(_ f: Double) { player.position = Float(max(0, min(1, f))) }
     func setAudio(_ i: Int32) { player.currentAudioTrackIndex = i; curAudio = i }
     func setSub(_ i: Int32) { player.currentVideoSubTitleIndex = i; curSub = i }
+    @Published var subDelay: Double = 0   // ثوانٍ
+    func addSubtitle(_ url: URL) {
+        player.addPlaybackSlave(url, type: .subtitle, enforce: true)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { self.refreshTracks() }
+    }
+    func nudgeDelay(_ d: Double) {
+        subDelay = d == 0 ? 0 : subDelay + d
+        player.currentVideoSubTitleDelay = Int(subDelay * 1_000_000)
+    }
 
     private func fmt(_ ms: Int32) -> String {
         let t = Int(max(0, ms) / 1000)
         return t >= 3600 ? String(format: "%d:%02d:%02d", t / 3600, (t % 3600) / 60, t % 60) : String(format: "%d:%02d", t / 60, t % 60)
     }
 
-    private func refreshTracks() {
+    func refreshTracks() {
         let an = (player.audioTrackNames as? [String]) ?? [], ai = (player.audioTrackIndexes as? [NSNumber]) ?? []
         audioTracks = zip(ai, an).map { ($0.int32Value, $1) }
         let sn = (player.videoSubTitlesNames as? [String]) ?? [], si = (player.videoSubTitlesIndexes as? [NSNumber]) ?? []
@@ -109,6 +119,10 @@ struct VLCPlayerView: View {
     @State private var dragging = false
     @State private var dragPos = 0.0
     @State private var hideTask: DispatchWorkItem?
+    @State private var importing = false
+    @State private var askURL = false
+    @State private var subURL = ""
+    @State private var note: String?
 
     var body: some View {
         ZStack {
@@ -116,6 +130,19 @@ struct VLCPlayerView: View {
             Color.clear.contentShape(Rectangle()).onTapGesture { toggleControls() }
             if c.buffering { ProgressView().scaleEffect(1.6).tint(.white) }
             if show { controls.transition(.opacity) }
+            if let n = note { Text(n).font(.system(size: 14, weight: .semibold)).foregroundColor(.white).padding(.horizontal, 16).padding(.vertical, 10).glassCapsule(interactive: false).frame(maxHeight: .infinity, alignment: .top).padding(.top, 70) }
+        }
+        .fileImporter(isPresented: $importing, allowedContentTypes: [.data, .text, .plainText]) { res in
+            guard case .success(let u) = res else { return }
+            let ok = u.startAccessingSecurityScopedResource(); defer { if ok { u.stopAccessingSecurityScopedResource() } }
+            let dst = FileManager.default.temporaryDirectory.appendingPathComponent(u.lastPathComponent)
+            try? FileManager.default.removeItem(at: dst)
+            if (try? FileManager.default.copyItem(at: u, to: dst)) != nil { c.addSubtitle(dst); flash("تمت إضافة الترجمة") } else { flash("تعذّر قراءة الملف") }
+        }
+        .alert("ترجمة من رابط", isPresented: $askURL) {
+            TextField("https://…/sub.srt", text: $subURL).textInputAutocapitalization(.never).autocorrectionDisabled()
+            Button("إضافة") { downloadSub() }
+            Button("إلغاء", role: .cancel) {}
         }
         .onAppear {
             // للأفلام: الصيغة الأصلية أولًا (mkv…) ثم m3u8
@@ -132,7 +159,7 @@ struct VLCPlayerView: View {
             HStack {
                 Spacer()
                 Text(req.title).font(.system(size: 14, weight: .semibold)).foregroundColor(.white).lineLimit(1).padding(.trailing, 60)
-                if !c.audioTracks.isEmpty || !c.subTracks.isEmpty { tracksMenu }
+                tracksMenu
             }.padding(.top, 14).padding(.horizontal, 16)
             Spacer()
             HStack(spacing: 44) {
@@ -173,17 +200,41 @@ struct VLCPlayerView: View {
                     }
                 }
             }
+            Section("ملف ترجمة") {
+                Button { importing = true } label: { Label("استيراد ملف (SRT / VTT / ASS)", systemImage: "doc.badge.plus") }
+                Button { subURL = ""; askURL = true } label: { Label("ترجمة من رابط", systemImage: "link") }
+                Button { c.nudgeDelay(0.5); flash(String(format: "تأخير الترجمة %+.1f ث", c.subDelay)) } label: { Label("تأخير الترجمة +0.5ث", systemImage: "goforward") }
+                Button { c.nudgeDelay(-0.5); flash(String(format: "تأخير الترجمة %+.1f ث", c.subDelay)) } label: { Label("تقديم الترجمة −0.5ث", systemImage: "gobackward") }
+                Button { c.nudgeDelay(0); flash("تم تصفير التزامن") } label: { Label("تصفير التزامن", systemImage: "arrow.counterclockwise") }
+            }
         } label: {
             Image(systemName: "captions.bubble.fill").font(.system(size: 18)).foregroundColor(.white)
-                .frame(width: 38, height: 38).background(Color.black.opacity(0.55)).clipShape(Circle())
+                .frame(width: 38, height: 38).glassCircle()
         }
     }
 
     private func roundBtn(_ icon: String, big: Bool = false, _ a: @escaping () -> Void) -> some View {
         Button(action: a) {
             Image(systemName: icon).font(.system(size: big ? 34 : 26)).foregroundColor(.white)
-                .frame(width: big ? 78 : 56, height: big ? 78 : 56).background(Color.black.opacity(0.45)).clipShape(Circle())
+                .frame(width: big ? 78 : 56, height: big ? 78 : 56).glassCircle()
         }
+    }
+
+    private func flash(_ t: String) {
+        withAnimation { note = t }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.2) { withAnimation { note = nil } }
+    }
+    private func downloadSub() {
+        guard let u = URL(string: subURL.trimmingCharacters(in: .whitespaces)) else { flash("رابط غير صالح"); return }
+        URLSession.shared.downloadTask(with: u) { tmp, resp, _ in
+            DispatchQueue.main.async {
+                guard let tmp = tmp else { flash("تعذّر تنزيل الترجمة"); return }
+                var name = u.lastPathComponent; if !name.contains(".") { name += ".srt" }
+                let dst = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+                try? FileManager.default.removeItem(at: dst)
+                if (try? FileManager.default.moveItem(at: tmp, to: dst)) != nil { c.addSubtitle(dst); flash("تمت إضافة الترجمة") } else { flash("تعذّر حفظ الترجمة") }
+            }
+        }.resume()
     }
 
     private func toggleControls() { withAnimation(.easeInOut(duration: 0.2)) { show.toggle() }; if show { scheduleHide() } }

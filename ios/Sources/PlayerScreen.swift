@@ -9,8 +9,7 @@ struct PlayerScreen: View {
     @State private var useVLC = false
 
     private var needsVLC: Bool {
-        guard !req.isLive, let f = req.urls.first(where: { $0.pathExtension != "m3u8" }) else { return false }
-        return !["mp4", "m4v", "mov"].contains(f.pathExtension.lowercased())
+        !req.isLive
     }
 
     var body: some View {
@@ -31,7 +30,7 @@ struct PlayerScreen: View {
             }
             Button { dismiss() } label: {
                 Image(systemName: "xmark").font(.system(size: 16, weight: .bold)).foregroundColor(.white)
-                    .frame(width: 38, height: 38).background(Color.black.opacity(0.55)).clipShape(Circle())
+                    .frame(width: 38, height: 38).glassCircle()
             }.padding(16)
         }
         .environment(\.layoutDirection, .leftToRight)

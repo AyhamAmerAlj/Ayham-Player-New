@@ -8,25 +8,25 @@ struct HomeView: View {
         ZStack {
             Backdrop()
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: 24) {
                     let heroItems = Array((store.recentAdded[.movie] ?? []).filter { !$0.image.isEmpty }.prefix(4)) + Array((store.recentAdded[.series] ?? []).filter { !$0.image.isEmpty }.prefix(3))
                     if !heroItems.isEmpty { HeroCarousel(items: heroItems) }
                     else if !store.loading.isEmpty { ProgressView("جارٍ تحميل المحتوى…").tint(.white).frame(maxWidth: .infinity).padding(.top, 80) }
 
                     PosterRow(title: "تابع المشاهدة", items: store.recent)
                     PosterRow(title: "قائمتي", items: store.favorites.filter { $0.kind != .live })
+                    TopRow(title: "الأعلى 10 · أفلام", items: Array((store.lists[.movie] ?? []).filter { $0.rating > 0 && !$0.image.isEmpty }.sorted { $0.rating > $1.rating }.prefix(10)))
                     PosterRow(title: "أُضيف حديثًا · أفلام", items: Array((store.recentAdded[.movie] ?? []).prefix(30)))
                     PosterRow(title: "أُضيف حديثًا · مسلسلات", items: Array((store.recentAdded[.series] ?? []).prefix(30)))
-                    PosterRow(title: "الأعلى تقييمًا · أفلام", items: Array((store.lists[.movie] ?? []).filter { $0.rating > 0 }.sorted { $0.rating > $1.rating }.prefix(30)))
+                    TopRow(title: "الأعلى 10 · مسلسلات", items: Array((store.lists[.series] ?? []).filter { $0.rating > 0 && !$0.image.isEmpty }.sorted { $0.rating > $1.rating }.prefix(10)))
                 }
                 .padding(.bottom, 30)
-            }
+            }.ignoresSafeArea(edges: .top)
         }
-        .navigationTitle("Ayham Player")
-        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar {
             ToolbarItem(placement: .navigationBarLeading) {
-                Button { showSearch = true } label: { Image(systemName: "magnifyingglass") }
+                Button { showSearch = true } label: { Image(systemName: "magnifyingglass").foregroundColor(.white).frame(width: 38, height: 38).glassCircle() }
             }
         }
         .navigationDestination(for: Item.self) { DetailView(item: $0) }
@@ -38,35 +38,53 @@ struct HeroCarousel: View {
     @EnvironmentObject var store: Store
     let items: [Item]
     @State private var page = 0
-    private let timer = Timer.publish(every: 6, on: .main, in: .common).autoconnect()
+    private let timer = Timer.publish(every: 7, on: .main, in: .common).autoconnect()
 
     var body: some View {
         TabView(selection: $page) {
             ForEach(Array(items.enumerated()), id: \.element.key) { i, it in
-                NavigationLink(value: it) {
-                    ZStack(alignment: .bottomLeading) {
-                        RemoteImage(url: it.image).frame(height: 420).clipped()
-                        LinearGradient(colors: [.clear, Color.bg.opacity(0.55), Color.bg], startPoint: .center, endPoint: .bottom)
-                        VStack(alignment: .leading, spacing: 8) {
-                            HStack(spacing: 8) {
-                                Text(it.kind == .series ? "مسلسل" : "فيلم").font(.system(size: 12, weight: .bold)).foregroundColor(.white)
-                                    .padding(.horizontal, 10).padding(.vertical, 3)
-                                    .background(LinearGradient(colors: [.accent, .accent2], startPoint: .leading, endPoint: .trailing)).clipShape(Capsule())
-                                if it.rating > 0 { Text("★ " + String(format: "%.1f", it.rating)).font(.system(size: 14, weight: .bold)).foregroundColor(.gold) }
+                ZStack(alignment: .bottomLeading) {
+                    NavigationLink(value: it) {
+                        ZStack(alignment: .bottom) {
+                            RemoteImage(url: it.image).frame(height: 560).clipped()
+                            LinearGradient(stops: [.init(color: .clear, location: 0.35), .init(color: Color.bg.opacity(0.7), location: 0.7), .init(color: Color.bg, location: 1)], startPoint: .top, endPoint: .bottom)
+                        }
+                    }.buttonStyle(.plain)
+
+                    VStack(alignment: .leading, spacing: 10) {
+                        HStack(spacing: 8) {
+                            Text(it.kind == .series ? "مسلسل" : "فيلم").font(.system(size: 12, weight: .bold)).foregroundColor(.white)
+                                .padding(.horizontal, 10).padding(.vertical, 4).glassCapsule(interactive: false)
+                            if it.rating > 0 { Text("★ " + String(format: "%.1f", it.rating)).font(.system(size: 14, weight: .bold)).foregroundColor(.gold) }
+                        }
+                        Text(it.name).font(.system(size: 30, weight: .black)).foregroundColor(.white).lineLimit(2)
+                            .shadow(color: .black.opacity(0.8), radius: 10, y: 3).allowsHitTesting(false)
+                        HStack(spacing: 10) {
+                            if it.kind == .movie {
+                                Button { UIImpactFeedbackGenerator(style: .medium).impactOccurred(); store.playMovie(it) } label: {
+                                    Label("تشغيل", systemImage: "play.fill").font(.system(size: 17, weight: .bold))
+                                        .foregroundColor(Color(hex: 0x1A0B33)).padding(.horizontal, 26).padding(.vertical, 12)
+                                        .background(Color.white).clipShape(Capsule())
+                                }.buttonStyle(PressStyle())
+                            } else {
+                                NavigationLink(value: it) {
+                                    Label("المواسم", systemImage: "play.fill").font(.system(size: 17, weight: .bold))
+                                        .foregroundColor(Color(hex: 0x1A0B33)).padding(.horizontal, 26).padding(.vertical, 12)
+                                        .background(Color.white).clipShape(Capsule())
+                                }.buttonStyle(PressStyle())
                             }
-                            Text(it.name).font(.system(size: 26, weight: .black)).foregroundColor(.white).lineLimit(2).shadow(color: .black, radius: 8, y: 3)
-                            HStack(spacing: 10) {
-                                Label("التفاصيل", systemImage: "info.circle").font(.system(size: 14, weight: .bold)).foregroundColor(.white)
-                                    .padding(.horizontal, 16).padding(.vertical, 8).background(Color.white.opacity(0.22)).clipShape(Capsule())
-                            }
-                        }.padding(18).padding(.bottom, 26)
-                    }
-                }.buttonStyle(.plain).tag(i)
+                            Button { store.toggleFav(it) } label: {
+                                Label(store.isFav(it) ? "في قائمتي" : "قائمتي", systemImage: store.isFav(it) ? "checkmark" : "plus")
+                                    .font(.system(size: 15, weight: .semibold)).foregroundColor(.white).padding(.horizontal, 18).padding(.vertical, 12).glassCapsule()
+                            }.buttonStyle(PressStyle())
+                        }
+                    }.padding(18).padding(.bottom, 34)
+                }.tag(i)
             }
         }
         .tabViewStyle(.page(indexDisplayMode: .always))
-        .frame(height: 430)
-        .onReceive(timer) { _ in withAnimation { page = (page + 1) % max(items.count, 1) } }
+        .frame(height: 560)
+        .onReceive(timer) { _ in withAnimation(.easeInOut(duration: 0.6)) { page = (page + 1) % max(items.count, 1) } }
     }
 }
 
