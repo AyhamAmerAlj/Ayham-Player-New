@@ -19,10 +19,13 @@ jobs:
       - name: Generate project
         working-directory: ios
         run: xcodegen generate
+      - name: Install pods (internal player)
+        working-directory: ios
+        run: pod install
       - name: Build (unsigned)
         working-directory: ios
         run: |
-          xcodebuild -project AyhamPlayer.xcodeproj -scheme AyhamPlayer -configuration Release \
+          xcodebuild -workspace AyhamPlayer.xcworkspace -scheme AyhamPlayer -configuration Release \
             -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             CURRENT_PROJECT_VERSION=${{ github.run_number }} build | tail -n 60

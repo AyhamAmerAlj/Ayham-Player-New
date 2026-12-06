@@ -6,14 +6,25 @@ struct PlayerScreen: View {
     let req: PlayRequest
     @Environment(\.dismiss) var dismiss
     @State private var failed = false
+    @State private var useVLC = false
+
+    private var needsVLC: Bool {
+        guard !req.isLive, let f = req.urls.first(where: { $0.pathExtension != "m3u8" }) else { return false }
+        return !["mp4", "m4v", "mov"].contains(f.pathExtension.lowercased())
+    }
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             Color.black.ignoresSafeArea()
-            if !failed {
+            if !failed && (useVLC || needsVLC) {
+                VLCPlayerView(req: req,
+                              onProgress: { pos, dur in store.saveProgress(req.key, pos: pos, dur: dur, item: req.item) },
+                              onFail: { failed = true })
+                    .ignoresSafeArea()
+            } else if !failed {
                 PlayerHost(req: req,
                            onProgress: { pos, dur in if !req.isLive { store.saveProgress(req.key, pos: pos, dur: dur, item: req.item) } },
-                           onFail: { failed = true })
+                           onFail: { useVLC = true })
                     .ignoresSafeArea()
             } else {
                 ExternalOptions(req: req)
@@ -39,10 +50,8 @@ struct ExternalOptions: View {
     var body: some View {
         VStack(spacing: 14) {
             Image(systemName: "exclamationmark.triangle.fill").font(.system(size: 40)).foregroundColor(Color(hex: 0xFFB347))
-            Text("الصيغة غير مدعومة في المشغّل الداخلي").font(.system(size: 18, weight: .bold)).foregroundColor(.white)
-            Text("شغّله بمشغّل خارجي يدعم MKV والترميزات الأخرى").font(.system(size: 14)).foregroundColor(.dim).multilineTextAlignment(.center)
-            optionButton("تشغيل في VLC", "vlc-x-callback://x-callback-url/stream?url=" + enc)
-            optionButton("تشغيل في Infuse", "infuse://x-callback-url/play?url=" + enc)
+            Text("تعذّر تشغيل هذا المحتوى").font(.system(size: 18, weight: .bold)).foregroundColor(.white)
+            Text("تأكد من الاتصال أو أن الاشتراك لا يستخدم أجهزة أخرى حاليًا").font(.system(size: 14)).foregroundColor(.dim).multilineTextAlignment(.center)
             Button { UIPasteboard.general.string = link; copied = true } label: {
                 Text(copied ? "تم نسخ الرابط ✓" : "نسخ الرابط").font(.system(size: 16, weight: .semibold)).foregroundColor(.white)
                     .frame(maxWidth: 300).padding(.vertical, 12).background(Color.white.opacity(0.15)).clipShape(Capsule())
