@@ -4,6 +4,7 @@ import AVFoundation
 @main
 struct AyhamApp: App {
     @StateObject private var store = Store()
+    @StateObject private var updater = Updater()
 
     init() {
         URLCache.shared = URLCache(memoryCapacity: 60 * 1024 * 1024, diskCapacity: 400 * 1024 * 1024)
@@ -15,6 +16,12 @@ struct AyhamApp: App {
         WindowGroup {
             RootView()
                 .environmentObject(store)
+                .environmentObject(updater)
+                .task { await updater.check(silent: true) }
+                .alert("تحديث جديد متوفر", isPresented: $updater.showAlert) {
+                    Button("تنزيل التحديث") { if let u = updater.url { UIApplication.shared.open(u) } }
+                    Button("لاحقًا", role: .cancel) {}
+                } message: { Text("نسخة \(updater.latest) متوفرة (نسختك \(Updater.current)). نزّل الملف ثم ثبّته بأداة التوقيع فوق القديم بدون حذف.") }
                 .environment(\.layoutDirection, .rightToLeft)
                 .preferredColorScheme(.dark)
                 .tint(.accent)

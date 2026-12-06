@@ -97,6 +97,7 @@ struct LiveView: View {
 
 struct MoreView: View {
     @EnvironmentObject var store: Store
+    @EnvironmentObject var updater: Updater
     @State private var confirmOut = false
 
     var body: some View {
@@ -112,6 +113,14 @@ struct MoreView: View {
                             NavigationLink(value: it) { Label(it.name, systemImage: it.kind == .series ? "play.rectangle.on.rectangle" : "film") }
                         }
                     }
+                }.listRowBackground(Color.white.opacity(0.06))
+                Section("التطبيق") {
+                    LabeledContent("النسخة", value: String(Updater.current))
+                    if updater.hasUpdate {
+                        Button { if let u = updater.url { UIApplication.shared.open(u) } } label: { Label("تنزيل التحديث (نسخة \(updater.latest))", systemImage: "arrow.down.circle.fill") }
+                    }
+                    Button { Task { await updater.check(silent: false) } } label: { Label(updater.checking ? "جارٍ التحقق…" : "التحقق من التحديث", systemImage: "arrow.triangle.2.circlepath") }
+                    if let m = updater.message { Text(m).font(.system(size: 13)).foregroundColor(.dim) }
                 }.listRowBackground(Color.white.opacity(0.06))
                 Section("الاشتراك") {
                     if let a = store.account { LabeledContent("المستخدم", value: a.user); LabeledContent("السيرفر", value: a.server) }
