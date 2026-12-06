@@ -68,3 +68,18 @@ fun QrLoginCard(onCreds: (String, String, String) -> Unit) {
         }
     }
 }
+
+/** رمز QR يحمل حساب هذا الجهاز: يمسحه تطبيق الآيفون (أو أي نسخة) فيسجّل بنفس الحساب. */
+@Composable
+fun AccountQrCard(server: String, user: String, pass: String) {
+    val enc = { v: String -> java.net.URLEncoder.encode(v, "UTF-8") }
+    val payload = "ayham://login?s=${enc(server)}&u=${enc(user)}&p=${enc(pass)}"
+    val bmp = remember(payload) { qrBitmap(payload, 520) }
+    Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.clip(RoundedCornerShape(18.dp)).background(Color.White).padding(12.dp)) {
+            Image(bmp.asImageBitmap(), null, Modifier.size(220.dp))
+        }
+        RText(t("acc_qr_scan"), 16, C.text, bold = true)
+        BodyText(t("acc_qr_warn"), 13, C.danger)
+    }
+}

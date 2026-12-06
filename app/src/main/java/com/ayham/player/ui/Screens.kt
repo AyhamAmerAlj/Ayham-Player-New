@@ -1180,6 +1180,11 @@ fun SettingsTab(vm: AppViewModel) {
         if (info.status.isNotEmpty()) BodyText("${t("status")}: ${info.status}", 15, C.textDim)
         if (info.expDate.isNotEmpty()) BodyText("${t("expires")}: ${info.expDate}", 15, C.textDim)
         if (info.maxConnections.isNotEmpty()) BodyText("${t("connections")}: ${info.maxConnections}", 15, C.textDim)
+        vm.savedAccount?.let { a ->
+            var showQr by remember { mutableStateOf(false) }
+            GlowButton(t(if (showQr) "acc_qr_hide" else "acc_qr_show")) { showQr = !showQr }
+            if (showQr) AccountQrCard(a.server, a.user, a.pass)
+        }
 
         if (com.ayham.player.data.LicenseManager.enabled) {
             RText(t("sync_title"), 22, C.primaryLight, bold = true)
