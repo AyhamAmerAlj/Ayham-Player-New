@@ -6,6 +6,8 @@ on:
     paths-ignore:
       - 'web/**'
       - 'tv/**'
+      - 'ios/**'
+      - '.github/workflows/ios.yml'
   workflow_dispatch:
 
 permissions:
