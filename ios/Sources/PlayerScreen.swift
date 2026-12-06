@@ -103,8 +103,10 @@ struct PlayerHost: UIViewControllerRepresentable {
 
         func start(_ i: Int) {
             teardown()
-            guard i < parent.req.urls.count else { DispatchQueue.main.async { self.parent.onFail() }; return }
-            let item = AVPlayerItem(url: parent.req.urls[i])
+            let all = parent.req.urls
+            let urls = all.filter { $0.pathExtension == "m3u8" }.isEmpty ? all : all.filter { $0.pathExtension == "m3u8" }
+            guard i < urls.count else { DispatchQueue.main.async { self.parent.onFail() }; return }
+            let item = AVPlayerItem(url: urls[i])
             item.preferredForwardBufferDuration = parent.req.isLive ? 12 : 30
             let p = AVPlayer(playerItem: item)
             p.automaticallyWaitsToMinimizeStalling = true
@@ -120,6 +122,11 @@ struct PlayerHost: UIViewControllerRepresentable {
             vc?.player = p
             p.play()
             player = p
+            // صوت بدون صورة (ترميز لا يدعمه المشغّل الأصلي مثل HEVC): حوّل للمشغّل الشامل
+            DispatchQueue.main.asyncAfter(deadline: .now() + 7) { [weak self, weak item] in
+                guard let self = self, let item = item, self.player?.currentItem === item else { return }
+                if item.presentationSize == .zero { self.parent.onFail() }
+            }
         }
 
         func teardown() {

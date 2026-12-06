@@ -17,9 +17,9 @@ struct Backdrop: View {
     var body: some View {
         ZStack {
             LinearGradient(colors: [Color(hex: 0x1A0B3A), .bg, Color(hex: 0x05020B)], startPoint: .topLeading, endPoint: .bottomTrailing)
-            Circle().fill(Color.accent.opacity(0.35)).frame(width: 360).blur(radius: 90).offset(x: -140, y: -260)
-            Circle().fill(Color.accent2.opacity(0.22)).frame(width: 300).blur(radius: 100).offset(x: 160, y: 300)
-        }.ignoresSafeArea()
+            RadialGradient(colors: [Color.accent.opacity(0.34), .clear], center: UnitPoint(x: 0.05, y: 0.08), startRadius: 0, endRadius: 420)
+            RadialGradient(colors: [Color.accent2.opacity(0.2), .clear], center: UnitPoint(x: 0.98, y: 0.88), startRadius: 0, endRadius: 380)
+        }.ignoresSafeArea().drawingGroup()
     }
 }
 
@@ -57,6 +57,17 @@ extension View {
     }
 }
 
+extension View {
+    /// بطاقة خفيفة (بدون زجاج حي) للعناصر المتكررة: أسرع بكثير على الشاشات عالية التحديث.
+    func cardFill(radius: CGFloat = 16) -> some View {
+        let s = RoundedRectangle(cornerRadius: radius, style: .continuous)
+        return self.background(Color.white.opacity(0.07), in: s).overlay(s.stroke(Color.white.opacity(0.1), lineWidth: 1))
+    }
+    func pillFill() -> some View {
+        self.background(Color.white.opacity(0.1), in: Capsule()).overlay(Capsule().stroke(Color.white.opacity(0.14), lineWidth: 1))
+    }
+}
+
 struct PressStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -66,14 +77,63 @@ struct PressStyle: ButtonStyle {
     }
 }
 
+/// تحميل صور مع تصغير فعلي وذاكرة مؤقتة: يمنع التقطيع أثناء التمرير على شاشات 120 هرتز.
+final class ImageCache {
+    static let shared = ImageCache()
+    private let cache: NSCache<NSString, UIImage> = {
+        let c = NSCache<NSString, UIImage>(); c.totalCostLimit = 160 * 1024 * 1024; return c
+    }()
+    private var inflight: [String: Task<UIImage?, Never>] = [:]
+    private let lock = NSLock()
+
+    private func key(_ u: String, _ px: CGFloat) -> NSString { "\(u)|\(Int(px))" as NSString }
+    func cached(_ u: String, _ px: CGFloat) -> UIImage? { cache.object(forKey: key(u, px)) }
+
+    func load(_ u: String, _ px: CGFloat) async -> UIImage? {
+        if let c = cached(u, px) { return c }
+        let k = key(u, px) as String
+        lock.lock()
+        if let t = inflight[k] { lock.unlock(); return await t.value }
+        let task = Task.detached(priority: .userInitiated) { () -> UIImage? in
+            guard let url = URL(string: u), let (data, _) = try? await URLSession.shared.data(from: url) else { return nil }
+            let opts: [CFString: Any] = [kCGImageSourceCreateThumbnailFromImageAlways: true, kCGImageSourceShouldCacheImmediately: true,
+                                         kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: px]
+            guard let src = CGImageSourceCreateWithData(data as CFData, nil), let cg = CGImageSourceCreateThumbnailAtIndex(src, 0, opts as CFDictionary) else { return nil }
+            return UIImage(cgImage: cg)
+        }
+        inflight[k] = task
+        lock.unlock()
+        let img = await task.value
+        lock.lock(); inflight[k] = nil; lock.unlock()
+        if let i = img { cache.setObject(i, forKey: key(u, px), cost: Int(i.size.width * i.size.height * 4 * i.scale * i.scale)) }
+        return img
+    }
+}
+
 struct RemoteImage: View {
     let url: String
+    var maxPixel: CGFloat = 420
+    var fit = false
+    @State private var img: UIImage?
+
+    init(url: String, maxPixel: CGFloat = 420, fit: Bool = false) {
+        self.url = url; self.maxPixel = maxPixel; self.fit = fit
+        _img = State(initialValue: ImageCache.shared.cached(url, maxPixel))
+    }
+
     var body: some View {
-        AsyncImage(url: URL(string: url), transaction: Transaction(animation: .easeOut(duration: 0.3))) { phase in
-            switch phase {
-            case .success(let img): img.resizable().scaledToFill().transition(.opacity)
-            default: ZStack { Color.surface; Image(systemName: "film").foregroundColor(.dim.opacity(0.5)) }
+        ZStack {
+            if let i = img {
+                Image(uiImage: i).resizable().aspectRatio(contentMode: fit ? .fit : .fill)
+            } else {
+                Color.surface
+                if !fit { Image(systemName: "film").foregroundColor(.dim.opacity(0.4)) }
             }
+        }
+        .task(id: url) {
+            guard img == nil, !url.isEmpty else { return }
+            let r = await ImageCache.shared.load(url, maxPixel)
+            if r != nil { withAnimation(.easeOut(duration: 0.2)) { img = r } }
         }
     }
 }
@@ -130,7 +190,7 @@ struct Pill: View {
     var body: some View {
         Text(text).font(.system(size: 12, weight: .semibold)).foregroundColor(Color(hex: 0xE5DEF5))
             .padding(.horizontal, 10).padding(.vertical, 4)
-            .glassCapsule(interactive: false)
+            .pillFill()
     }
 }
 
@@ -143,7 +203,8 @@ struct Chip: View {
             Text(text).font(.system(size: 14, weight: selected ? .bold : .medium)).foregroundColor(.white)
                 .padding(.horizontal, 14).padding(.vertical, 8)
                 .background { if selected { Capsule().fill(LinearGradient(colors: [.accent, .accent2], startPoint: .leading, endPoint: .trailing)) } }
-                .glassCapsule()
+                .background { if !selected { Capsule().fill(Color.white.opacity(0.1)) } }
+                .overlay(Capsule().stroke(Color.white.opacity(selected ? 0 : 0.14), lineWidth: 1))
         }.buttonStyle(PressStyle())
     }
 }
@@ -182,7 +243,7 @@ struct TopRow: View {
                                     Text("\(i + 1)")
                                         .font(.system(size: 120, weight: .black, design: .rounded)).italic()
                                         .foregroundStyle(LinearGradient(colors: [Color.white.opacity(0.9), Color.white.opacity(0.15)], startPoint: .top, endPoint: .bottom))
-                                        .shadow(color: .black.opacity(0.6), radius: 8).frame(width: i == 9 ? 150 : 84, alignment: .trailing)
+                                        .frame(width: i == 9 ? 150 : 84, alignment: .trailing)
                                     RemoteImage(url: it.image).frame(width: 104, height: 156)
                                         .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                                         .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Color.white.opacity(0.1), lineWidth: 1))

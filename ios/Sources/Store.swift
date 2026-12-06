@@ -9,6 +9,8 @@ final class Store: ObservableObject {
     @Published var cats: [Kind: [Category]] = [:]
     @Published var byCat: [Kind: [String: [Item]]] = [:]
     @Published var recentAdded: [Kind: [Item]] = [:]
+    @Published var topRated: [Kind: [Item]] = [:]
+    @Published var recentLive: [Item] = []
     @Published var loading: Set<Kind> = []
     @Published var favorites: [Item] = []
     @Published var recent: [Item] = []
@@ -23,6 +25,7 @@ final class Store: ObservableObject {
         info = load("info")
         favorites = load("favorites") ?? []
         recent = load("recent") ?? []
+        recentLive = load("recentLive") ?? []
         progress = load("progress") ?? [:]
         knownHosts = load("hosts") ?? []
         if account != nil { Task { await loadAll() } }
@@ -72,7 +75,7 @@ final class Store: ObservableObject {
     func signOut() {
         account = nil; info = nil
         ud.removeObject(forKey: "account"); ud.removeObject(forKey: "info")
-        lists = [:]; cats = [:]; byCat = [:]; recentAdded = [:]
+        lists = [:]; cats = [:]; byCat = [:]; recentAdded = [:]; topRated = [:]
     }
 
     // MARK: تحميل الأقسام
@@ -87,9 +90,10 @@ final class Store: ObservableObject {
                     var grouped: [String: [Item]] = [:]
                     for it in l { grouped[it.cat, default: []].append(it) }
                     let recent = Array(l.sorted { $0.added > $1.added }.prefix(60))
+                    let top = Array(l.filter { $0.rating > 0 && !$0.image.isEmpty }.sorted { $0.rating > $1.rating }.prefix(150))
                     await MainActor.run {
                         guard let self = self else { return }
-                        self.cats[k] = c; self.lists[k] = l; self.byCat[k] = grouped; self.recentAdded[k] = recent
+                        self.cats[k] = c; self.lists[k] = l; self.byCat[k] = grouped; self.recentAdded[k] = recent; self.topRated[k] = top
                         self.loading.remove(k)
                     }
                 }
@@ -145,7 +149,10 @@ final class Store: ObservableObject {
 
     func playLive(_ it: Item) {
         guard let api = api else { return }
-        let urls = ["m3u8"].compactMap { api.liveURL(it.id, $0) }
+        let urls = ["m3u8", "ts"].compactMap { api.liveURL(it.id, $0) }
+        recentLive.removeAll { $0.key == it.key }; recentLive.insert(it, at: 0)
+        if recentLive.count > 14 { recentLive.removeLast() }
+        save("recentLive", recentLive)
         playRequest = PlayRequest(title: it.name, urls: urls, key: it.key, item: nil, start: 0, isLive: true)
     }
 

@@ -12,7 +12,7 @@ struct BrowseView: View {
     private var gridItems: [Item] {
         switch sel {
         case "recent": return store.recentAdded[kind] ?? []
-        case "top": return Array((store.lists[kind] ?? []).filter { $0.rating > 0 }.sorted { $0.rating > $1.rating }.prefix(150))
+        case "top": return store.topRated[kind] ?? []
         case "all": return Array((store.lists[kind] ?? []).prefix(600))
         default: return store.byCat[kind]?[sel] ?? []
         }
@@ -31,7 +31,7 @@ struct BrowseView: View {
                             if !heroItems.isEmpty { HeroCarousel(items: heroItems, height: 540) }
                             chips.padding(.top, heroItems.isEmpty ? 90 : -14)
                             PosterRow(title: "تابع المشاهدة", items: continueItems)
-                            TopRow(title: "الأعلى 10 · " + kind.title, items: Array((store.lists[kind] ?? []).filter { $0.rating > 0 && !$0.image.isEmpty }.sorted { $0.rating > $1.rating }.prefix(10)))
+                            TopRow(title: "الأعلى 10 · " + kind.title, items: Array((store.topRated[kind] ?? []).prefix(10)))
                             PosterRow(title: "أُضيف حديثًا", items: Array((store.recentAdded[kind] ?? []).prefix(30)))
                             ForEach((store.cats[kind] ?? []).prefix(14)) { c in
                                 PosterRow(title: c.name, items: Array((store.byCat[kind]?[c.id] ?? []).prefix(24)))
@@ -73,6 +73,48 @@ struct BrowseView: View {
     }
 }
 
+struct LiveTile: View {
+    @EnvironmentObject var store: Store
+    let ch: Item
+    var body: some View {
+        Button { UIImpactFeedbackGenerator(style: .light).impactOccurred(); store.playLive(ch) } label: {
+            VStack(spacing: 8) {
+                ZStack(alignment: .topTrailing) {
+                    RemoteImage(url: ch.image, maxPixel: 220, fit: true)
+                        .padding(14).frame(maxWidth: .infinity).aspectRatio(1.25, contentMode: .fit)
+                        .background(Color.white.opacity(0.07))
+                        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).stroke(Color.white.opacity(0.1), lineWidth: 1))
+                    if store.isFav(ch) { Image(systemName: "heart.fill").font(.system(size: 11)).foregroundColor(.accent2).padding(7) }
+                }
+                Text(ch.name).font(.system(size: 12, weight: .semibold)).foregroundColor(.white).lineLimit(2).multilineTextAlignment(.center).frame(height: 32, alignment: .top)
+            }
+        }
+        .buttonStyle(PressStyle())
+        .contextMenu {
+            Button { store.toggleFav(ch) } label: { Label(store.isFav(ch) ? "إزالة من المفضلة" : "إضافة للمفضلة", systemImage: store.isFav(ch) ? "heart.slash" : "heart") }
+        }
+    }
+}
+
+struct LiveRow: View {
+    @EnvironmentObject var store: Store
+    let title: String
+    let items: [Item]
+    var body: some View {
+        if !items.isEmpty {
+            VStack(alignment: .leading, spacing: 10) {
+                SectionTitle(text: title)
+                ScrollView(.horizontal, showsIndicators: false) {
+                    LazyHStack(spacing: 12) {
+                        ForEach(items, id: \.key) { ch in LiveTile(ch: ch).frame(width: 112) }
+                    }.padding(.horizontal, 16)
+                }
+            }
+        }
+    }
+}
+
 struct LiveView: View {
     @EnvironmentObject var store: Store
     @State private var sel = ""
@@ -80,37 +122,38 @@ struct LiveView: View {
 
     private var channels: [Item] {
         if q.count >= 2 { return store.search(q, kinds: [.live]) }
-        if sel.isEmpty { return Array((store.lists[.live] ?? []).prefix(300)) }
+        if sel.isEmpty { return Array((store.lists[.live] ?? []).prefix(1500)) }
         return store.byCat[.live]?[sel] ?? []
     }
+    private var favLive: [Item] { store.favorites.filter { $0.kind == .live } }
 
     var body: some View {
         ZStack {
             Backdrop()
-            VStack(spacing: 8) {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 8) {
-                        Chip(text: "الكل", selected: sel.isEmpty) { sel = "" }
-                        ForEach(store.cats[.live] ?? []) { c in Chip(text: c.name, selected: sel == c.id) { sel = c.id } }
-                    }.padding(.horizontal, 16)
-                }.padding(.top, 6)
-                if store.loading.contains(.live) && (store.lists[.live] ?? []).isEmpty {
-                    Spacer(); ProgressView("جارٍ التحميل…").tint(.white); Spacer()
-                } else {
-                    List {
-                        ForEach(channels, id: \.key) { ch in
-                            Button { store.playLive(ch) } label: {
-                                HStack(spacing: 12) {
-                                    RemoteImage(url: ch.image).frame(width: 56, height: 40).clipShape(RoundedRectangle(cornerRadius: 8))
-                                    Text(ch.name).font(.system(size: 16, weight: .semibold)).foregroundColor(.white).lineLimit(1)
-                                    Spacer()
-                                    Image(systemName: "play.circle.fill").foregroundColor(.accent2)
-                                }
-                            }
-                            .listRowBackground(Color.white.opacity(0.06))
-                            .swipeActions { Button { store.toggleFav(ch) } label: { Label("قائمتي", systemImage: "heart") }.tint(.accent2) }
+            if store.loading.contains(.live) && (store.lists[.live] ?? []).isEmpty {
+                ProgressView("جارٍ التحميل…").tint(.white)
+            } else {
+                ScrollView(showsIndicators: false) {
+                    VStack(alignment: .leading, spacing: 20) {
+                        if q.count < 2 {
+                            LiveRow(title: "المفضلة", items: favLive)
+                            LiveRow(title: "شاهدتها مؤخرًا", items: store.recentLive)
                         }
-                    }.listStyle(.plain).scrollContentBackground(.hidden)
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                Chip(text: "الكل", selected: sel.isEmpty) { sel = "" }
+                                ForEach(store.cats[.live] ?? []) { c in Chip(text: c.name, selected: sel == c.id) { sel = c.id } }
+                            }.padding(.horizontal, 16)
+                        }
+                        HStack {
+                            SectionTitle(text: q.count >= 2 ? "نتائج البحث" : (store.cats[.live]?.first { $0.id == sel }?.name ?? "كل القنوات"))
+                            Text("\(channels.count)").font(.system(size: 13, weight: .bold)).foregroundColor(.dim).padding(.trailing, 16)
+                        }
+                        LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 12)], spacing: 14) {
+                            ForEach(channels, id: \.key) { ch in LiveTile(ch: ch) }
+                        }.padding(.horizontal, 16)
+                        if channels.isEmpty { Text("لا توجد قنوات").foregroundColor(.dim).frame(maxWidth: .infinity).padding(.top, 30) }
+                    }.padding(.bottom, 30)
                 }
             }
         }

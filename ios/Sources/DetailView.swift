@@ -36,7 +36,7 @@ struct DetailView: View {
     var body: some View {
         ZStack {
             LinearGradient(colors: [palette.deep, Color.bg], startPoint: .top, endPoint: .init(x: 0.5, y: 0.75)).ignoresSafeArea()
-            Circle().fill(palette.main.opacity(0.28)).frame(width: 420).blur(radius: 110).offset(x: 140, y: 80).ignoresSafeArea()
+            RadialGradient(colors: [palette.main.opacity(0.3), .clear], center: UnitPoint(x: 0.95, y: 0.2), startRadius: 0, endRadius: 420).ignoresSafeArea()
 
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 0) {
@@ -65,7 +65,7 @@ struct DetailView: View {
             let y = g.frame(in: .global).minY
             let stretch = max(0, y)
             ZStack(alignment: .bottom) {
-                RemoteImage(url: backdrop)
+                RemoteImage(url: backdrop, maxPixel: 1100)
                     .frame(width: g.size.width, height: 470 + stretch).clipped()
                 LinearGradient(stops: [.init(color: .clear, location: 0.3), .init(color: palette.deep.opacity(0.75), location: 0.75), .init(color: palette.deep, location: 1)], startPoint: .top, endPoint: .bottom)
             }
@@ -237,7 +237,7 @@ struct DetailView: View {
                     Text(e.plot).font(.system(size: 13)).foregroundColor(.white.opacity(0.65)).lineLimit(3).lineSpacing(2).multilineTextAlignment(.leading)
                 }
             }
-            .padding(10).glass(radius: 16)
+            .padding(10).cardFill(radius: 16)
         }.buttonStyle(PressStyle())
     }
 

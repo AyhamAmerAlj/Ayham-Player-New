@@ -15,10 +15,10 @@ struct HomeView: View {
 
                     PosterRow(title: "تابع المشاهدة", items: store.recent)
                     PosterRow(title: "قائمتي", items: store.favorites.filter { $0.kind != .live })
-                    TopRow(title: "الأعلى 10 · أفلام", items: Array((store.lists[.movie] ?? []).filter { $0.rating > 0 && !$0.image.isEmpty }.sorted { $0.rating > $1.rating }.prefix(10)))
+                    TopRow(title: "الأعلى 10 · أفلام", items: Array((store.topRated[.movie] ?? []).prefix(10)))
                     PosterRow(title: "أُضيف حديثًا · أفلام", items: Array((store.recentAdded[.movie] ?? []).prefix(30)))
                     PosterRow(title: "أُضيف حديثًا · مسلسلات", items: Array((store.recentAdded[.series] ?? []).prefix(30)))
-                    TopRow(title: "الأعلى 10 · مسلسلات", items: Array((store.lists[.series] ?? []).filter { $0.rating > 0 && !$0.image.isEmpty }.sorted { $0.rating > $1.rating }.prefix(10)))
+                    TopRow(title: "الأعلى 10 · مسلسلات", items: Array((store.topRated[.series] ?? []).prefix(10)))
                 }
                 .padding(.bottom, 30)
             }.ignoresSafeArea(edges: .top)
@@ -47,7 +47,7 @@ struct HeroCarousel: View {
                 ZStack(alignment: .bottomLeading) {
                     NavigationLink(value: it) {
                         ZStack(alignment: .bottom) {
-                            RemoteImage(url: it.image).frame(height: height).clipped()
+                            RemoteImage(url: it.image, maxPixel: 900).frame(height: height).clipped()
                             LinearGradient(stops: [.init(color: .clear, location: 0.35), .init(color: Color.bg.opacity(0.7), location: 0.7), .init(color: Color.bg, location: 1)], startPoint: .top, endPoint: .bottom)
                         }
                     }.buttonStyle(.plain)

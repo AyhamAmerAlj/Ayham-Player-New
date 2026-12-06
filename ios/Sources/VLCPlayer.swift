@@ -77,7 +77,14 @@ final class VLCController: NSObject, ObservableObject, VLCMediaPlayerDelegate {
         switch player.state {
         case .playing:
             playing = true; buffering = false
-            if !started { started = true; refreshTracks() }
+            if !started {
+                started = true; refreshTracks()
+                let i = idx
+                DispatchQueue.main.asyncAfter(deadline: .now() + 9) { [weak self] in
+                    guard let s = self, s.idx == i else { return }
+                    if !s.player.hasVideoOut && i + 1 < s.urls.count { s.load(i + 1) }   // صوت بلا صورة: جرّب الرابط التالي
+                }
+            }
         case .paused: playing = false
         case .buffering: buffering = !player.isPlaying
         case .error:
@@ -199,7 +206,7 @@ struct VLCPlayerView: View {
             Button("إلغاء", role: .cancel) {}
         }
         .onAppear {
-            c.urls = req.isLive ? req.urls : (req.urls.filter { $0.pathExtension != "m3u8" } + req.urls.filter { $0.pathExtension == "m3u8" })
+            c.urls = req.isLive ? req.urls.sorted { $0.pathExtension == "ts" && $1.pathExtension != "ts" } : (req.urls.filter { $0.pathExtension != "m3u8" } + req.urls.filter { $0.pathExtension == "m3u8" })
             c.start = req.start; c.isLive = req.isLive
             c.onProgress = onProgress; c.onFail = onFail
             c.load(0); scheduleHide()
