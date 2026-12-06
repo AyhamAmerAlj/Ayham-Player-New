@@ -3,102 +3,248 @@ import SwiftUI
 struct DetailView: View {
     @EnvironmentObject var store: Store
     let item: Item
+    @StateObject private var palette = PosterPalette()
     @State private var details = Details()
     @State private var info = SeriesInfo()
     @State private var season = 1
     @State private var loaded = false
+    @State private var plotOpen = false
+    @Environment(\.openURL) private var openURL
 
     private var backdrop: String { details.backdrop.isEmpty ? item.image : details.backdrop }
+    private var ratingText: String {
+        if let r = Double(details.rating), r > 0 { return String(format: "%.1f", r) }
+        return item.rating > 0 ? String(format: "%.1f", item.rating) : ""
+    }
+    private var genres: [String] {
+        details.genre.split(whereSeparator: { ",/".contains($0) }).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.prefix(4).map { $0 }
+    }
+    private var allEpisodes: [Episode] { info.seasons.keys.sorted().flatMap { info.seasons[$0] ?? [] }.sorted { ($0.season, $0.num) < ($1.season, $1.num) } }
+
+    /// الحلقة التالية للمشاهدة: آخر حلقة بدأتها إن لم تنتهِ، وإلا التي بعدها، وإلا الأولى.
+    private var nextEpisode: Episode? {
+        let eps = allEpisodes
+        guard !eps.isEmpty else { return nil }
+        let last = eps.compactMap { e in store.progress[e.key].map { (e, $0.updated) } }.max { $0.1 < $1.1 }?.0
+        if let l = last, let i = eps.firstIndex(of: l) {
+            if store.fraction(l.key) < 0.92 { return l }
+            return i + 1 < eps.count ? eps[i + 1] : l
+        }
+        return eps.first
+    }
 
     var body: some View {
         ZStack {
-            Backdrop()
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
-                    ZStack(alignment: .bottomLeading) {
-                        RemoteImage(url: backdrop).frame(height: 360).clipped()
-                        LinearGradient(colors: [.clear, Color.bg.opacity(0.6), Color.bg], startPoint: .top, endPoint: .bottom)
-                        HStack(alignment: .bottom, spacing: 14) {
-                            RemoteImage(url: item.image).frame(width: 100, height: 150).clipShape(RoundedRectangle(cornerRadius: 12))
-                                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.white.opacity(0.2), lineWidth: 1)).shadow(radius: 10)
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text(item.name).font(.system(size: 24, weight: .black)).foregroundColor(.white).lineLimit(3).shadow(color: .black, radius: 6, y: 2)
-                                ScrollView(.horizontal, showsIndicators: false) {
-                                    HStack(spacing: 6) {
-                                        let r = details.rating.isEmpty || details.rating == "0" ? (item.rating > 0 ? String(format: "%.1f", item.rating) : "") : details.rating
-                                        if !r.isEmpty { Text("★ " + r).font(.system(size: 14, weight: .bold)).foregroundColor(.gold) }
-                                        if !details.year.isEmpty { Pill(text: details.year) }
-                                        if !details.duration.isEmpty { Pill(text: details.duration) }
-                                        ForEach(genres, id: \.self) { Pill(text: $0) }
-                                    }
-                                }
-                            }
-                        }.padding(16)
-                    }
+            LinearGradient(colors: [palette.deep, Color.bg], startPoint: .top, endPoint: .init(x: 0.5, y: 0.75)).ignoresSafeArea()
+            Circle().fill(palette.main.opacity(0.28)).frame(width: 420).blur(radius: 110).offset(x: 140, y: 80).ignoresSafeArea()
 
-                    HStack(spacing: 10) {
-                        if item.kind == .movie {
-                            Button { UIImpactFeedbackGenerator(style: .medium).impactOccurred(); store.playMovie(item) } label: {
-                                Label(store.fraction(item.key) > 0.02 ? "أكمل المشاهدة" : "شاهد الآن", systemImage: "play.fill").font(.system(size: 17, weight: .bold))
-                                    .frame(maxWidth: .infinity).padding(.vertical, 13).foregroundColor(Color(hex: 0x1A0B33)).background(Color.white).clipShape(Capsule())
-                            }
-                        }
-                        Button { store.toggleFav(item) } label: {
-                            Image(systemName: store.isFav(item) ? "heart.fill" : "heart").font(.system(size: 20))
-                                .frame(width: 50, height: 48).foregroundColor(store.isFav(item) ? .accent2 : .white).glassCircle()
-                        }
-                    }.padding(.horizontal, 16)
-
-                    if !details.plot.isEmpty {
-                        Text(details.plot).font(.system(size: 15)).foregroundColor(Color(hex: 0xE5DEF5)).lineSpacing(4).padding(.horizontal, 16)
-                    } else if !loaded { ProgressView().tint(.white).frame(maxWidth: .infinity) }
-                    if !details.cast.isEmpty {
-                        Text("طاقم العمل: " + details.cast).font(.system(size: 13)).foregroundColor(.dim).padding(.horizontal, 16)
-                    }
-
-                    if item.kind == .series { seriesSection }
-                }
-                .padding(.bottom, 40)
+            ScrollView(showsIndicators: false) {
+                VStack(alignment: .leading, spacing: 0) {
+                    hero
+                    VStack(alignment: .leading, spacing: 18) {
+                        titleBlock
+                        actions
+                        plotBlock
+                        if item.kind == .series { seriesBlock }
+                        if !details.cast.isEmpty { castBlock }
+                    }.padding(.horizontal, 18).padding(.top, -34)
+                    similar.padding(.top, 26)
+                }.padding(.bottom, 50)
             }
             .ignoresSafeArea(edges: .top)
         }
+        .toolbarBackground(.hidden, for: .navigationBar)
         .navigationBarTitleDisplayMode(.inline)
+        .task { await palette.load(item.image) }
         .task { await load() }
     }
 
-    private var genres: [String] {
-        details.genre.split(whereSeparator: { ",/".contains($0) }).map { $0.trimmingCharacters(in: .whitespaces) }.filter { !$0.isEmpty }.prefix(3).map { $0 }
+    // MARK: الغلاف
+    private var hero: some View {
+        GeometryReader { g in
+            let y = g.frame(in: .global).minY
+            let stretch = max(0, y)
+            ZStack(alignment: .bottom) {
+                RemoteImage(url: backdrop)
+                    .frame(width: g.size.width, height: 470 + stretch).clipped()
+                LinearGradient(stops: [.init(color: .clear, location: 0.3), .init(color: palette.deep.opacity(0.75), location: 0.75), .init(color: palette.deep, location: 1)], startPoint: .top, endPoint: .bottom)
+            }
+            .frame(width: g.size.width, height: 470 + stretch)
+            .offset(y: -stretch)
+        }.frame(height: 470)
     }
 
-    @ViewBuilder private var seriesSection: some View {
-        let seasons = info.seasons.keys.sorted()
-        if seasons.count > 1 {
-            ScrollView(.horizontal, showsIndicators: false) {
-                HStack(spacing: 8) { ForEach(seasons, id: \.self) { s in Chip(text: "الموسم \(s)", selected: s == season) { season = s } } }.padding(.horizontal, 16)
+    // MARK: العنوان والمعلومات
+    private var titleBlock: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(item.name).font(.system(size: 32, weight: .black)).foregroundColor(.white).lineLimit(3)
+                .shadow(color: .black.opacity(0.7), radius: 10, y: 3)
+            HStack(spacing: 10) {
+                if !ratingText.isEmpty { Label(ratingText, systemImage: "star.fill").font(.system(size: 14, weight: .bold)).foregroundColor(.gold).labelStyle(.titleAndIcon) }
+                if !details.year.isEmpty { Text(details.year).font(.system(size: 14, weight: .semibold)).foregroundColor(.white.opacity(0.8)) }
+                if !details.duration.isEmpty { Text(details.duration).font(.system(size: 14, weight: .semibold)).foregroundColor(.white.opacity(0.8)) }
+                Text(item.kind == .series ? "مسلسل" : "فيلم").font(.system(size: 11, weight: .bold)).foregroundColor(.white)
+                    .padding(.horizontal, 8).padding(.vertical, 3).glassCapsule(interactive: false)
+            }
+            if !genres.isEmpty {
+                Text(genres.joined(separator: "  •  ")).font(.system(size: 13, weight: .medium)).foregroundColor(palette.main.opacity(0.95))
             }
         }
-        let eps = info.seasons[season] ?? []
-        VStack(spacing: 10) {
-            ForEach(eps) { e in
-                Button { store.playEpisode(e, series: item) } label: {
-                    HStack(spacing: 12) {
-                        ZStack(alignment: .bottomLeading) {
-                            RemoteImage(url: e.image.isEmpty ? item.image : e.image).frame(width: 140, height: 80).clipped()
-                            let f = store.fraction(e.key)
-                            if f > 0.01 { Rectangle().fill(Color.accent2).frame(width: 140 * f, height: 3) }
-                        }.clipShape(RoundedRectangle(cornerRadius: 10))
-                        VStack(alignment: .leading, spacing: 3) {
-                            Text("\(e.num). " + e.title).font(.system(size: 15, weight: .bold)).foregroundColor(.white).lineLimit(2)
-                            if !e.duration.isEmpty { Text(e.duration).font(.system(size: 12)).foregroundColor(.accent2) }
-                            if !e.plot.isEmpty { Text(e.plot).font(.system(size: 12)).foregroundColor(.dim).lineLimit(2) }
-                        }
-                        Spacer(minLength: 0)
-                        Image(systemName: store.fraction(e.key) > 0.92 ? "checkmark.circle.fill" : "play.circle").foregroundColor(store.fraction(e.key) > 0.92 ? .green : .white.opacity(0.8)).font(.system(size: 22))
-                    }
-                    .padding(8).glass(radius: 14)
-                }.buttonStyle(PressStyle())
+    }
+
+    // MARK: الأزرار
+    private var actions: some View {
+        VStack(spacing: 12) {
+            Button {
+                UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                if item.kind == .movie { store.playMovie(item) } else if let e = nextEpisode { store.playEpisode(e, series: item) }
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: "play.fill")
+                    Text(playLabel).font(.system(size: 18, weight: .bold))
+                }
+                .foregroundColor(palette.deep).frame(maxWidth: .infinity).padding(.vertical, 15)
+                .background(Color.white).clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
             }
-        }.padding(.horizontal, 16)
+            .buttonStyle(PressStyle())
+            .disabled(item.kind == .series && nextEpisode == nil)
+
+            if let f = resumeFraction, f > 0.02 {
+                VStack(alignment: .leading, spacing: 4) {
+                    GeometryReader { g in
+                        ZStack(alignment: .leading) {
+                            Capsule().fill(Color.white.opacity(0.18))
+                            Capsule().fill(palette.main).frame(width: g.size.width * f)
+                        }
+                    }.frame(height: 4)
+                }
+            }
+
+            HStack(spacing: 12) {
+                Button { withAnimation { store.toggleFav(item) } } label: {
+                    VStack(spacing: 4) {
+                        Image(systemName: store.isFav(item) ? "checkmark" : "plus").font(.system(size: 20, weight: .semibold))
+                        Text("قائمتي").font(.system(size: 11, weight: .semibold))
+                    }.foregroundColor(.white).frame(maxWidth: .infinity).padding(.vertical, 10).glass(radius: 14, interactive: true)
+                }.buttonStyle(PressStyle())
+                if !details.trailer.isEmpty {
+                    Button {
+                        let t = details.trailer
+                        if let u = URL(string: t.hasPrefix("http") ? t : "https://www.youtube.com/watch?v=" + t) { openURL(u) }
+                    } label: {
+                        VStack(spacing: 4) {
+                            Image(systemName: "film").font(.system(size: 20, weight: .semibold))
+                            Text("المقطع").font(.system(size: 11, weight: .semibold))
+                        }.foregroundColor(.white).frame(maxWidth: .infinity).padding(.vertical, 10).glass(radius: 14, interactive: true)
+                    }.buttonStyle(PressStyle())
+                }
+            }
+        }
+    }
+
+    private var resumeFraction: Double? {
+        item.kind == .movie ? store.fraction(item.key) : nextEpisode.map { store.fraction($0.key) }
+    }
+    private var playLabel: String {
+        if item.kind == .movie { return store.fraction(item.key) > 0.02 ? "أكمل المشاهدة" : "تشغيل" }
+        guard let e = nextEpisode else { return loaded ? "لا توجد حلقات" : "جارٍ التحميل…" }
+        let tag = "م\(e.season) · ح\(e.num)"
+        return store.fraction(e.key) > 0.02 && store.fraction(e.key) < 0.92 ? "أكمل \(tag)" : "تشغيل \(tag)"
+    }
+
+    // MARK: القصة
+    @ViewBuilder private var plotBlock: some View {
+        if !details.plot.isEmpty {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(details.plot).font(.system(size: 15)).foregroundColor(Color.white.opacity(0.88)).lineSpacing(5)
+                    .lineLimit(plotOpen ? nil : 4)
+                if details.plot.count > 160 {
+                    Button(plotOpen ? "أقل" : "المزيد") { withAnimation(.easeInOut(duration: 0.25)) { plotOpen.toggle() } }
+                        .font(.system(size: 14, weight: .bold)).foregroundColor(palette.main)
+                }
+            }
+        } else if !loaded { ProgressView().tint(.white).frame(maxWidth: .infinity) }
+    }
+
+    private var castBlock: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("طاقم العمل").font(.system(size: 13, weight: .bold)).foregroundColor(palette.main)
+            Text(details.cast).font(.system(size: 14)).foregroundColor(.white.opacity(0.75)).lineSpacing(3)
+        }
+    }
+
+    // MARK: المواسم والحلقات
+    @ViewBuilder private var seriesBlock: some View {
+        let seasons = info.seasons.keys.sorted()
+        let eps = info.seasons[season] ?? []
+        VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Text("الحلقات").font(.system(size: 20, weight: .heavy)).foregroundColor(.white)
+                Spacer()
+                if seasons.count > 1 {
+                    Menu {
+                        ForEach(seasons, id: \.self) { s in
+                            Button { withAnimation(.easeInOut(duration: 0.25)) { season = s } } label: {
+                                Label("الموسم \(s)", systemImage: s == season ? "checkmark" : "tv")
+                            }
+                        }
+                    } label: {
+                        HStack(spacing: 6) { Text("الموسم \(season)"); Image(systemName: "chevron.down").font(.system(size: 11, weight: .bold)) }
+                            .font(.system(size: 14, weight: .bold)).foregroundColor(.white).padding(.horizontal, 14).padding(.vertical, 8).glassCapsule()
+                    }
+                } else if let s = seasons.first {
+                    Text("الموسم \(s)").font(.system(size: 14, weight: .semibold)).foregroundColor(.white.opacity(0.7))
+                }
+            }
+            if !loaded { ProgressView().tint(.white).frame(maxWidth: .infinity).padding(.vertical, 20) }
+            LazyVStack(spacing: 12) {
+                ForEach(eps) { e in episodeRow(e) }
+            }.id(season)
+        }.padding(.top, 6)
+    }
+
+    private func episodeRow(_ e: Episode) -> some View {
+        let f = store.fraction(e.key)
+        let isNext = nextEpisode?.id == e.id
+        return Button {
+            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            store.playEpisode(e, series: item)
+        } label: {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(alignment: .center, spacing: 12) {
+                    ZStack {
+                        RemoteImage(url: e.image.isEmpty ? item.image : e.image).frame(width: 144, height: 81).clipped()
+                        Image(systemName: "play.fill").font(.system(size: 14)).foregroundColor(.white).frame(width: 34, height: 34).glassCircle(interactive: false)
+                        if f > 0.01 {
+                            VStack { Spacer(); GeometryReader { g in
+                                ZStack(alignment: .leading) { Rectangle().fill(Color.black.opacity(0.55)); Rectangle().fill(palette.main).frame(width: g.size.width * f) }
+                            }.frame(height: 3) }
+                        }
+                    }
+                    .frame(width: 144, height: 81)
+                    .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("\(e.num). " + e.title).font(.system(size: 15, weight: .bold)).foregroundColor(.white).lineLimit(2).multilineTextAlignment(.leading)
+                        HStack(spacing: 6) {
+                            if !e.duration.isEmpty { Text(e.duration).font(.system(size: 12)).foregroundColor(.white.opacity(0.6)) }
+                            if isNext { Text("التالية").font(.system(size: 10, weight: .heavy)).foregroundColor(palette.deep).padding(.horizontal, 7).padding(.vertical, 2).background(palette.main).clipShape(Capsule()) }
+                        }
+                    }
+                    Spacer(minLength: 0)
+                    if f > 0.92 { Image(systemName: "checkmark.circle.fill").foregroundColor(.green).font(.system(size: 20)) }
+                }
+                if !e.plot.isEmpty {
+                    Text(e.plot).font(.system(size: 13)).foregroundColor(.white.opacity(0.65)).lineLimit(3).lineSpacing(2).multilineTextAlignment(.leading)
+                }
+            }
+            .padding(10).glass(radius: 16)
+        }.buttonStyle(PressStyle())
+    }
+
+    // MARK: مشابه
+    @ViewBuilder private var similar: some View {
+        let rel = (store.byCat[item.kind]?[item.cat] ?? []).filter { $0.key != item.key }
+        PosterRow(title: "أعمال مشابهة", items: Array(rel.prefix(24)))
     }
 
     private func load() async {
@@ -109,6 +255,8 @@ struct DetailView: View {
                 season = s.seasons.keys.sorted().first ?? 1
             }
         } else if let d = try? await api.movieDetails(item.id) { details = d }
-        loaded = true
+        if !details.backdrop.isEmpty { await palette.load(details.backdrop) }
+        withAnimation { loaded = true }
+        if item.kind == .series, let n = nextEpisode, info.seasons.keys.contains(n.season) { season = n.season }
     }
 }
