@@ -1,0 +1,43 @@
+{
+  "name": "Ayham Player",
+  "identifier": "com.ayham.player.source",
+  "subtitle": "مصدر تحديثات أيهم بلير",
+  "description": "أضف هذا المصدر ليظهر التطبيق وتصلك تحديثاته تلقائيًا.",
+  "iconURL": "https://raw.githubusercontent.com/AyhamAmerAlj/Ayham-Player-New/main/ios/Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
+  "tintColor": "7C3AED",
+  "sourceURL": "https://raw.githubusercontent.com/AyhamAmerAlj/Ayham-Player-New/main/ios/source.json",
+  "apps": [
+    {
+      "name": "Ayham Player",
+      "bundleIdentifier": "com.ayham.player",
+      "developerName": "Ayham",
+      "subtitle": "مشغّل IPTV سينمائي",
+      "localizedDescription": "مشغّل اشتراكات IPTV بتصميم سينمائي: أفلام ومسلسلات وقنوات مباشرة، مشغّل شامل (MKV وغيره)، ملفات الترجمة، الدخول بـQR.",
+      "iconURL": "https://raw.githubusercontent.com/AyhamAmerAlj/Ayham-Player-New/main/ios/Resources/Assets.xcassets/AppIcon.appiconset/icon-1024.png",
+      "tintColor": "7C3AED",
+      "screenshotURLs": [],
+      "version": "1.0",
+      "versionDate": "2026-12-07",
+      "versionDescription": "نسخة 11",
+      "downloadURL": "https://github.com/AyhamAmerAlj/Ayham-Player-New/releases/download/ios-build-11/AyhamPlayer-iOS.ipa",
+      "size": 17497209,
+      "versions": [
+        {
+          "version": "1.0",
+          "buildVersion": "11",
+          "date": "2026-12-07",
+          "localizedDescription": "نسخة 11",
+          "downloadURL": "https://github.com/AyhamAmerAlj/Ayham-Player-New/releases/download/ios-build-11/AyhamPlayer-iOS.ipa",
+          "size": 17497209
+        }
+      ],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {
+          "NSCameraUsageDescription": "لمسح رمز QR وتسجيل الدخول"
+        }
+      }
+    }
+  ],
+  "news": []
+}

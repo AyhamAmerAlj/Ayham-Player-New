@@ -47,3 +47,14 @@ jobs:
         run: |
           TAG="ios-build-${{ github.run_number }}"
           gh release create "$TAG" ios/AyhamPlayer-iOS.ipa --prerelease --title "iOS $TAG" --notes "IPA غير موقّع: وقّعه بشهادتك (Sideloadly / AltStore / Esign)." --target "${{ github.sha }}"
+
+      - name: Update source.json (للإضافة في برنامج التوقيع)
+        run: |
+          SIZE=$(stat -f%z ios/AyhamPlayer-iOS.ipa)
+          python3 ios/make_source.py "${{ github.run_number }}" "$SIZE"
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git add ios/source.json
+          git commit -m "ios: update source.json to build ${{ github.run_number }} [skip ci]" || exit 0
+          git pull --rebase origin main
+          git push origin HEAD:main
