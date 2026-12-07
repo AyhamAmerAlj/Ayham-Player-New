@@ -170,6 +170,9 @@ struct PosterCard: View {
             }
             Text(item.name).font(.system(size: 12, weight: .semibold)).foregroundColor(.white).lineLimit(2)
                 .frame(width: width, alignment: .leading)
+            if let p = store.progress[item.key], p.fraction > 0.02, p.fraction < 0.95, p.dur > 0 {
+                Text("متبقي " + Fmt.hm(p.dur - p.pos)).font(.system(size: 10, weight: .medium)).foregroundColor(.accent2).frame(width: width, alignment: .leading)
+            }
         }
     }
 }

@@ -32,9 +32,17 @@ struct AyhamApp: App {
 struct RootView: View {
     @EnvironmentObject var store: Store
 
+    @State private var splash = true
+
     var body: some View {
-        Group {
-            if store.account == nil { LoginView() } else { MainTabs() }
+        ZStack {
+            Group {
+                if store.account == nil { LoginView() } else { MainTabs() }
+            }
+            if splash {
+                SplashView { withAnimation(.easeInOut(duration: 0.55)) { splash = false } }
+                    .transition(.opacity).zIndex(10)
+            }
         }
         .fullScreenCover(item: $store.playRequest) { req in
             PlayerScreen(req: req).environmentObject(store)
@@ -49,7 +57,7 @@ struct MainTabs: View {
             NavigationStack { BrowseView(kind: .movie) }.tabItem { Label("أفلام", systemImage: "film.fill") }
             NavigationStack { BrowseView(kind: .series) }.tabItem { Label("مسلسلات", systemImage: "play.rectangle.on.rectangle.fill") }
             NavigationStack { LiveView() }.tabItem { Label("مباشر", systemImage: "dot.radiowaves.left.and.right") }
-            NavigationStack { MoreView() }.tabItem { Label("المزيد", systemImage: "ellipsis.circle.fill") }
+            NavigationStack { SearchTab() }.tabItem { Label("بحث", systemImage: "magnifyingglass") }
         }
     }
 }

@@ -4,12 +4,21 @@ struct BrowseView: View {
     @EnvironmentObject var store: Store
     let kind: Kind
     @State private var sel = "rows"
-    @State private var showSearch = false
+    @State private var sort = 0
 
     private var heroItems: [Item] {
         Array((store.recentAdded[kind] ?? []).filter { !$0.image.isEmpty && $0.rating >= 5 }.prefix(6))
     }
     private var gridItems: [Item] {
+        let base = baseItems
+        switch sort {
+        case 1: return base.sorted { $0.added > $1.added }
+        case 2: return base.sorted { $0.rating > $1.rating }
+        case 3: return base.sorted { $0.name.localizedCompare($1.name) == .orderedAscending }
+        default: return base
+        }
+    }
+    private var baseItems: [Item] {
         switch sel {
         case "recent": return store.recentAdded[kind] ?? []
         case "top": return store.topRated[kind] ?? []
@@ -37,7 +46,18 @@ struct BrowseView: View {
                                 PosterRow(title: c.name, items: Array((store.byCat[kind]?[c.id] ?? []).prefix(24)))
                             }
                         } else {
-                            Text(kind.title).font(.system(size: 34, weight: .black)).foregroundColor(.white).padding(.horizontal, 16).padding(.top, 84)
+                            HStack {
+                                Text(kind.title).font(.system(size: 34, weight: .black)).foregroundColor(.white)
+                                Spacer()
+                                Menu {
+                                    ForEach(Array(["الافتراضي", "الأحدث", "الأعلى تقييمًا", "أبجدي"].enumerated()), id: \.offset) { i, t in
+                                        Button { sort = i } label: { Label(t, systemImage: sort == i ? "checkmark" : "arrow.up.arrow.down") }
+                                    }
+                                } label: {
+                                    Label("ترتيب", systemImage: "arrow.up.arrow.down").font(.system(size: 14, weight: .semibold)).foregroundColor(.white)
+                                        .padding(.horizontal, 14).padding(.vertical, 8).glassCapsule()
+                                }
+                            }.padding(.horizontal, 16).padding(.top, 84)
                             chips
                             LazyVGrid(columns: [GridItem(.adaptive(minimum: 108), spacing: 12)], spacing: 18) {
                                 ForEach(gridItems, id: \.key) { it in
@@ -51,13 +71,7 @@ struct BrowseView: View {
             }
         }
         .toolbarBackground(.hidden, for: .navigationBar)
-        .toolbar {
-            ToolbarItem(placement: .navigationBarLeading) {
-                Button { showSearch = true } label: { Image(systemName: "magnifyingglass").foregroundColor(.white).frame(width: 38, height: 38).glassCircle() }
-            }
-        }
         .navigationDestination(for: Item.self) { DetailView(item: $0) }
-        .sheet(isPresented: $showSearch) { NavigationStack { SearchView().navigationDestination(for: Item.self) { DetailView(item: $0) } } }
     }
 
     private var chips: some View {
@@ -203,7 +217,6 @@ struct MoreView: View {
             .scrollContentBackground(.hidden)
         }
         .navigationTitle("المزيد")
-        .navigationDestination(for: Item.self) { DetailView(item: $0) }
         .confirmationDialog("تسجيل الخروج؟", isPresented: $confirmOut) { Button("خروج", role: .destructive) { store.signOut() } }
     }
 }

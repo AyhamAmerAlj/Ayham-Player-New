@@ -123,6 +123,7 @@ struct VLCSurface: UIViewRepresentable {
 
 struct Scrubber: View {
     let value: Double
+    var colors: [Color] = [.accent, .accent2]
     let label: (Double) -> String
     let onCommit: (Double) -> Void
     let onDragChange: (Bool) -> Void
@@ -137,9 +138,9 @@ struct Scrubber: View {
             let r: CGFloat = dragging ? 12 : 6
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.white.opacity(0.22)).frame(height: h)
-                Capsule().fill(LinearGradient(colors: [.accent, .accent2], startPoint: .leading, endPoint: .trailing)).frame(width: w * p, height: h)
+                Capsule().fill(LinearGradient(colors: colors, startPoint: .leading, endPoint: .trailing)).frame(width: w * p, height: h)
                 Circle().fill(Color.white).frame(width: r * 2, height: r * 2)
-                    .shadow(color: .accent2.opacity(0.8), radius: dragging ? 10 : 4)
+                    .shadow(color: (colors.first ?? .accent2).opacity(0.85), radius: dragging ? 10 : 4)
                     .offset(x: w * p - r)
                 if dragging {
                     Text(label(p)).font(.system(size: 14, weight: .bold).monospacedDigit()).foregroundColor(.white)
@@ -170,6 +171,7 @@ struct VLCPlayerView: View {
     let onFail: () -> Void
     let onClose: () -> Void
     @StateObject private var c = VLCController()
+    @StateObject private var palette = PosterPalette()
     @State private var show = true
     @State private var scrubbing = false
     @State private var hideTask: DispatchWorkItem?
@@ -211,6 +213,7 @@ struct VLCPlayerView: View {
             c.onProgress = onProgress; c.onFail = onFail
             c.load(0); scheduleHide()
         }
+        .task { if let img = req.item?.image, !img.isEmpty { await palette.load(img) } }
         .onDisappear { c.stop() }
     }
 
@@ -243,8 +246,14 @@ struct VLCPlayerView: View {
             Spacer()
 
             if !req.isLive {
-                VStack(spacing: 2) {
-                    Scrubber(value: c.position,
+                VStack(spacing: 6) {
+                    if c.lengthMs > 0 {
+                        HStack(spacing: 6) {
+                            Image(systemName: "clock").font(.system(size: 11, weight: .bold))
+                            Text("متبقي \(Fmt.hm(remainingSec)) · ينتهي \(Fmt.endsAt(remaining: remainingSec, rate: Double(c.rate)))").font(.system(size: 13, weight: .bold))
+                        }.foregroundColor(.white).padding(.horizontal, 14).padding(.vertical, 7).glassCapsule(interactive: false)
+                    }
+                    Scrubber(value: c.position, colors: [palette.main, palette.light],
                              label: { p in c.fmt(Int32(p * Double(c.lengthMs))) },
                              onCommit: { p in c.seek(p); scheduleHide() },
                              onDragChange: { d in scrubbing = d; if d { hideTask?.cancel() } })
@@ -262,6 +271,8 @@ struct VLCPlayerView: View {
         .background(LinearGradient(stops: [.init(color: .black.opacity(0.65), location: 0), .init(color: .clear, location: 0.3), .init(color: .clear, location: 0.6), .init(color: .black.opacity(0.75), location: 1)], startPoint: .top, endPoint: .bottom).ignoresSafeArea())
         .environment(\.layoutDirection, .leftToRight)
     }
+
+    private var remainingSec: Double { c.lengthMs > 0 ? Double(c.lengthMs) / 1000 * (1 - c.position) : 0 }
 
     private var remaining: String {
         guard c.lengthMs > 0 else { return c.total }

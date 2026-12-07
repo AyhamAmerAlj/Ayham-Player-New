@@ -2,7 +2,6 @@ import SwiftUI
 
 struct HomeView: View {
     @EnvironmentObject var store: Store
-    @State private var showSearch = false
 
     var body: some View {
         ZStack {
@@ -26,11 +25,10 @@ struct HomeView: View {
         .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar {
             ToolbarItem(placement: .navigationBarLeading) {
-                Button { showSearch = true } label: { Image(systemName: "magnifyingglass").foregroundColor(.white).frame(width: 38, height: 38).glassCircle() }
+                NavigationLink { MoreView() } label: { Image(systemName: "gearshape.fill").foregroundColor(.white).frame(width: 38, height: 38).glassCircle() }
             }
         }
         .navigationDestination(for: Item.self) { DetailView(item: $0) }
-        .sheet(isPresented: $showSearch) { NavigationStack { SearchView().navigationDestination(for: Item.self) { DetailView(item: $0) } } }
     }
 }
 
@@ -86,44 +84,5 @@ struct HeroCarousel: View {
         .tabViewStyle(.page(indexDisplayMode: .always))
         .frame(height: height)
         .onReceive(timer) { _ in withAnimation(.easeInOut(duration: 0.6)) { page = (page + 1) % max(items.count, 1) } }
-    }
-}
-
-struct SearchView: View {
-    @EnvironmentObject var store: Store
-    @Environment(\.dismiss) var dismiss
-    @State private var q = ""
-    @State private var results: [Item] = []
-
-    var body: some View {
-        ZStack {
-            Backdrop()
-            ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 104), spacing: 12)], spacing: 16) {
-                    ForEach(results, id: \.key) { it in
-                        if it.kind == .live {
-                            Button { store.playLive(it) } label: { LiveCell(item: it) }.buttonStyle(.plain)
-                        } else {
-                            NavigationLink(value: it) { PosterCard(item: it, width: 104) }.buttonStyle(.plain)
-                        }
-                    }
-                }.padding(16)
-                if results.isEmpty && q.count >= 2 { Text("لا توجد نتائج").foregroundColor(.dim).padding(.top, 40) }
-            }
-        }
-        .navigationTitle("بحث").navigationBarTitleDisplayMode(.inline)
-        .searchable(text: $q, placement: .navigationBarDrawer(displayMode: .always), prompt: "ابحث عن فيلم أو مسلسل أو قناة")
-        .onChange(of: q) { v in results = store.search(v) }
-        .toolbar { ToolbarItem(placement: .navigationBarLeading) { Button("إغلاق") { dismiss() } } }
-    }
-}
-
-struct LiveCell: View {
-    let item: Item
-    var body: some View {
-        VStack(spacing: 6) {
-            RemoteImage(url: item.image).frame(width: 90, height: 60).clipShape(RoundedRectangle(cornerRadius: 10))
-            Text(item.name).font(.system(size: 11, weight: .semibold)).foregroundColor(.white).lineLimit(2).multilineTextAlignment(.center)
-        }.frame(width: 104)
     }
 }

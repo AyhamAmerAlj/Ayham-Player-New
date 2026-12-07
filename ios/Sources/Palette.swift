@@ -6,10 +6,11 @@ import UIKit
 final class PosterPalette: ObservableObject {
     @Published var main = Color.accent
     @Published var deep = Color(hex: 0x1A0B3A)
-    private static var cache: [String: (Color, Color)] = [:]
+    @Published var light = Color(hex: 0xF0ABFC)
+    private static var cache: [String: (Color, Color, Color)] = [:]
 
     func load(_ urlString: String) async {
-        if let c = Self.cache[urlString] { main = c.0; deep = c.1; return }
+        if let c = Self.cache[urlString] { main = c.0; deep = c.1; light = c.2; return }
         guard let u = URL(string: urlString), let (data, _) = try? await URLSession.shared.data(from: u),
               let cg = UIImage(data: data)?.cgImage else { return }
         let n = 24
@@ -32,8 +33,9 @@ final class PosterPalette: ObservableObject {
         base.getHue(&h, saturation: &s, brightness: &v, alpha: &a)
         let m = UIColor(hue: h, saturation: min(1, max(s, 0.5)), brightness: min(0.95, max(v, 0.6)), alpha: 1)
         let d = UIColor(hue: h, saturation: min(0.85, max(s, 0.45)), brightness: 0.2, alpha: 1)
-        let pair = (Color(m), Color(d))
+        let l = UIColor(hue: h, saturation: max(0.2, min(1, s) * 0.5), brightness: 1, alpha: 1)
+        let pair = (Color(m), Color(d), Color(l))
         Self.cache[urlString] = pair
-        withAnimation(.easeInOut(duration: 0.7)) { main = pair.0; deep = pair.1 }
+        withAnimation(.easeInOut(duration: 0.7)) { main = pair.0; deep = pair.1; light = pair.2 }
     }
 }

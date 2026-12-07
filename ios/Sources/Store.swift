@@ -11,6 +11,7 @@ final class Store: ObservableObject {
     @Published var recentAdded: [Kind: [Item]] = [:]
     @Published var topRated: [Kind: [Item]] = [:]
     @Published var recentLive: [Item] = []
+    @Published var recentSearches: [String] = []
     @Published var loading: Set<Kind> = []
     @Published var favorites: [Item] = []
     @Published var recent: [Item] = []
@@ -26,6 +27,7 @@ final class Store: ObservableObject {
         favorites = load("favorites") ?? []
         recent = load("recent") ?? []
         recentLive = load("recentLive") ?? []
+        recentSearches = load("recentSearches") ?? []
         progress = load("progress") ?? [:]
         knownHosts = load("hosts") ?? []
         if account != nil { Task { await loadAll() } }
@@ -176,5 +178,34 @@ final class Store: ObservableObject {
             }
         }
         return out
+    }
+
+    func addSearch(_ q: String) {
+        let t = q.trimmingCharacters(in: .whitespaces)
+        guard t.count >= 2 else { return }
+        recentSearches.removeAll { $0 == t }; recentSearches.insert(t, at: 0)
+        if recentSearches.count > 10 { recentSearches.removeLast() }
+        save("recentSearches", recentSearches)
+    }
+    func clearSearches() { recentSearches = []; save("recentSearches", recentSearches) }
+
+    /// بحث خارج الخيط الرئيسي حتى لا تتأخر الواجهة مع القوائم الكبيرة.
+    func searchAsync(_ q: String, kinds: [Kind]) async -> [Item] {
+        let needle = q.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).trimmingCharacters(in: .whitespaces)
+        if needle.count < 2 { return [] }
+        let snap: [(Kind, [Item])] = kinds.map { ($0, lists[$0] ?? []) }
+        return await Task.detached(priority: .userInitiated) {
+            var out: [Item] = []
+            for (_, arr) in snap {
+                var n = 0
+                for it in arr {
+                    if it.name.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: nil).contains(needle) {
+                        out.append(it); n += 1
+                        if n >= 120 { break }
+                    }
+                }
+            }
+            return out
+        }.value
     }
 }

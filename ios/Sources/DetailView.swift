@@ -109,6 +109,11 @@ struct DetailView: View {
             .buttonStyle(PressStyle())
             .disabled(item.kind == .series && nextEpisode == nil)
 
+            if let line = endsLine {
+                Label(line, systemImage: "clock").font(.system(size: 13, weight: .semibold)).foregroundColor(.white.opacity(0.8))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
             if let f = resumeFraction, f > 0.02 {
                 VStack(alignment: .leading, spacing: 4) {
                     GeometryReader { g in
@@ -140,6 +145,17 @@ struct DetailView: View {
                 }
             }
         }
+    }
+
+    /// «المدة 2س 9د · لو بدأت الآن تنتهي 6:12 م»
+    private var endsLine: String? {
+        let durText = item.kind == .movie ? details.duration : (nextEpisode?.duration ?? "")
+        guard let mins = Fmt.minutes(durText) else { return nil }
+        let key = item.kind == .movie ? item.key : (nextEpisode?.key ?? "")
+        let frac = store.fraction(key)
+        let remainSec = Double(mins) * 60 * (frac > 0.02 && frac < 0.95 ? (1 - frac) : 1)
+        let head = frac > 0.02 && frac < 0.95 ? "متبقي \(Fmt.hm(remainSec))" : "المدة \(Fmt.hm(Double(mins) * 60))"
+        return "\(head) · لو بدأت الآن تنتهي \(Fmt.endsAt(remaining: remainSec))"
     }
 
     private var resumeFraction: Double? {

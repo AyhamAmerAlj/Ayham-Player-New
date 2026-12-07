@@ -7,15 +7,18 @@ struct PlayerScreen: View {
     @Environment(\.dismiss) var dismiss
     @State private var failed = false
     @State private var useVLC = false
+    @State private var showColors = false
+    @AppStorage("liveColorOn") private var colorOn = false
+    @AppStorage("liveSat") private var sat = 1.0
+    @AppStorage("liveCon") private var con = 1.0
+    @AppStorage("liveBri") private var bri = 0.0
 
     private var needsVLC: Bool {
         !req.isLive
     }
 
-    var body: some View {
-        ZStack(alignment: .topLeading) {
-            Color.black.ignoresSafeArea()
-            if !failed && (useVLC || needsVLC) {
+    @ViewBuilder private var engine: some View {
+        if !failed && (useVLC || needsVLC) {
                 VLCPlayerView(req: req,
                               onProgress: { pos, dur in store.saveProgress(req.key, pos: pos, dur: dur, item: req.item) },
                               onFail: { failed = true },
@@ -28,6 +31,54 @@ struct PlayerScreen: View {
                     .ignoresSafeArea()
             } else {
                 ExternalOptions(req: req)
+            }
+    }
+
+    private func preset(_ name: String, _ s: Double, _ c: Double, _ b: Double) -> some View {
+        Button { withAnimation { colorOn = true; sat = s; con = c; bri = b } } label: {
+            Text(name).font(.system(size: 13, weight: .bold)).foregroundColor(.white).padding(.horizontal, 14).padding(.vertical, 8).pillFill()
+        }.buttonStyle(PressStyle())
+    }
+
+    private var colorPanel: some View {
+        VStack(spacing: 12) {
+            HStack {
+                Text("🎨 ألوان المباراة").font(.system(size: 16, weight: .heavy)).foregroundColor(.white)
+                Spacer()
+                Toggle("", isOn: $colorOn).labelsHidden().tint(.accent2)
+                Button { withAnimation { showColors = false } } label: { Image(systemName: "xmark").font(.system(size: 13, weight: .bold)).foregroundColor(.white).frame(width: 30, height: 30).pillFill() }
+            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    preset("عادي", 1, 1, 0); preset("رياضة", 1.28, 1.12, 0.02); preset("زاهي", 1.5, 1.2, 0.03); preset("سينما", 1.08, 1.15, -0.03)
+                }
+            }
+            slider("التشبّع", $sat, 0.5...2); slider("التباين", $con, 0.7...1.5); slider("السطوع", $bri, -0.3...0.3)
+        }
+        .padding(16).glass(radius: 22).padding(.horizontal, 18).padding(.bottom, 14).frame(maxWidth: 520)
+        .environment(\.layoutDirection, .rightToLeft)
+    }
+
+    private func slider(_ t: String, _ v: Binding<Double>, _ r: ClosedRange<Double>) -> some View {
+        HStack(spacing: 10) {
+            Text(t).font(.system(size: 13, weight: .semibold)).foregroundColor(.white.opacity(0.85)).frame(width: 56, alignment: .leading)
+            Slider(value: Binding(get: { v.wrappedValue }, set: { v.wrappedValue = $0; colorOn = true }), in: r).tint(.accent2)
+        }
+    }
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            Color.black.ignoresSafeArea()
+            if req.isLive && !failed {
+                engine
+                    .saturation(colorOn ? sat : 1).contrast(colorOn ? con : 1).brightness(colorOn ? bri : 0)
+                Button { withAnimation(.spring(response: 0.3, dampingFraction: 0.85)) { showColors.toggle() } } label: {
+                    Image(systemName: "paintpalette.fill").font(.system(size: 17)).foregroundColor(.white).frame(width: 44, height: 44).glassCircle()
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing).padding(.top, 70).padding(.trailing, 18)
+                if showColors { colorPanel.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom).transition(.move(edge: .bottom).combined(with: .opacity)) }
+            } else {
+                engine
             }
             if failed || !(useVLC || needsVLC) {
                 Button { dismiss() } label: {
