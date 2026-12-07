@@ -33,12 +33,17 @@ struct RootView: View {
     @EnvironmentObject var store: Store
 
     @State private var splash = true
+    @State private var gate = true
+    @AppStorage("theme") private var themeID = "original"
 
     var body: some View {
+        let _ = Themes.apply(themeID)
         ZStack {
             Group {
-                if store.account == nil { LoginView() } else { MainTabs() }
-            }
+                if store.account == nil { LoginView() }
+                else if gate && store.profiles.count > 1 { ProfileGate { withAnimation { gate = false } } }
+                else { MainTabs() }
+            }.id(themeID)
             if splash {
                 SplashView { withAnimation(.easeInOut(duration: 0.55)) { splash = false } }
                     .transition(.opacity).zIndex(10)
@@ -51,13 +56,15 @@ struct RootView: View {
 }
 
 struct MainTabs: View {
+    @State private var tab = 0
     var body: some View {
-        TabView {
-            NavigationStack { HomeView() }.tabItem { Label("الرئيسية", systemImage: "house.fill") }
-            NavigationStack { BrowseView(kind: .movie) }.tabItem { Label("أفلام", systemImage: "film.fill") }
-            NavigationStack { BrowseView(kind: .series) }.tabItem { Label("مسلسلات", systemImage: "play.rectangle.on.rectangle.fill") }
-            NavigationStack { LiveView() }.tabItem { Label("مباشر", systemImage: "dot.radiowaves.left.and.right") }
-            NavigationStack { SearchTab() }.tabItem { Label("بحث", systemImage: "magnifyingglass") }
+        TabView(selection: $tab) {
+            NavigationStack { HomeView() }.tag(0).tabItem { Label("الرئيسية", systemImage: "house.fill") }
+            NavigationStack { BrowseView(kind: .movie) }.tag(1).tabItem { Label("أفلام", systemImage: "film.fill") }
+            NavigationStack { BrowseView(kind: .series) }.tag(2).tabItem { Label("مسلسلات", systemImage: "play.rectangle.on.rectangle.fill") }
+            NavigationStack { LiveView() }.tag(3).tabItem { Label("مباشر", systemImage: "dot.radiowaves.left.and.right") }
+            NavigationStack { SearchTab() }.tag(4).tabItem { Label("بحث", systemImage: "magnifyingglass") }
         }
+        .onChange(of: tab) { _ in Sound.shared.move() }
     }
 }

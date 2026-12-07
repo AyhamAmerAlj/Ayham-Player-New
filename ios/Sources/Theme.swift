@@ -4,19 +4,43 @@ extension Color {
     init(hex: UInt32, alpha: Double = 1) {
         self.init(.sRGB, red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255, opacity: alpha)
     }
-    static let bg = Color(hex: 0x0B0614)
-    static let bg2 = Color(hex: 0x140A26)
-    static let surface = Color(hex: 0x1C1033)
-    static let accent = Color(hex: 0x7C3AED)
-    static let accent2 = Color(hex: 0xD946EF)
+    static var bg: Color { Themes.current.bg }
+    static var bg2: Color { Themes.current.bg2 }
+    static var surface: Color { Themes.current.surface }
+    static var accent: Color { Themes.current.accent }
+    static var accent2: Color { Themes.current.accent2 }
     static let dim = Color(hex: 0xA99BC4)
     static let gold = Color(hex: 0xF5C518)
+}
+
+struct AppTheme: Identifiable {
+    let id: String, name: String
+    let bg: Color, bg2: Color, surface: Color, accent: Color, accent2: Color, top: Color
+    init(_ id: String, _ name: String, _ bg: UInt32, _ bg2: UInt32, _ surface: UInt32, _ accent: UInt32, _ accent2: UInt32, _ top: UInt32) {
+        self.id = id; self.name = name
+        self.bg = Color(hex: bg); self.bg2 = Color(hex: bg2); self.surface = Color(hex: surface)
+        self.accent = Color(hex: accent); self.accent2 = Color(hex: accent2); self.top = Color(hex: top)
+    }
+}
+
+enum Themes {
+    static let all: [AppTheme] = [
+        AppTheme("original", "الأصلي", 0x0B0614, 0x140A26, 0x1C1033, 0x7C3AED, 0xD946EF, 0x1A0B3A),
+        AppTheme("blood", "أحمر دموي", 0x0B0305, 0x1A070C, 0x2A0A10, 0xB30B1C, 0xFF1E3C, 0x2A0710),
+        AppTheme("royal", "ملكي", 0x0A1220, 0x0F1A2D, 0x16233A, 0x2F5DA8, 0xD4AF37, 0x12244A),
+        AppTheme("ayham", "أيهم", 0x140A1F, 0x1E0F2E, 0x2A1538, 0xE0508A, 0xFF9F5A, 0x2E1038),
+        AppTheme("cy19", "CY19", 0x0F0826, 0x170C38, 0x241454, 0xE0389F, 0xFFA14A, 0x241060),
+        AppTheme("vic11", "VIC11", 0x150A2B, 0x1E0F3C, 0x2B1650, 0xD14B86, 0xFF8A7A, 0x2A1252),
+        AppTheme("dark", "داكن", 0x050505, 0x0F0F13, 0x18181E, 0x64748B, 0xCBD5E1, 0x14141A),
+    ]
+    static var current: AppTheme = all[0]
+    static func apply(_ id: String) { current = all.first { $0.id == id } ?? all[0] }
 }
 
 struct Backdrop: View {
     var body: some View {
         ZStack {
-            LinearGradient(colors: [Color(hex: 0x1A0B3A), .bg, Color(hex: 0x05020B)], startPoint: .topLeading, endPoint: .bottomTrailing)
+            LinearGradient(colors: [Themes.current.top, .bg, Color.black.opacity(0.9)], startPoint: .topLeading, endPoint: .bottomTrailing)
             RadialGradient(colors: [Color.accent.opacity(0.34), .clear], center: UnitPoint(x: 0.05, y: 0.08), startRadius: 0, endRadius: 420)
             RadialGradient(colors: [Color.accent2.opacity(0.2), .clear], center: UnitPoint(x: 0.98, y: 0.88), startRadius: 0, endRadius: 380)
         }.ignoresSafeArea().drawingGroup()
@@ -74,6 +98,7 @@ struct PressStyle: ButtonStyle {
             .scaleEffect(configuration.isPressed ? 0.95 : 1)
             .opacity(configuration.isPressed ? 0.85 : 1)
             .animation(.spring(response: 0.28, dampingFraction: 0.7), value: configuration.isPressed)
+            .onChange(of: configuration.isPressed) { if $0 { Sound.shared.click() } }
     }
 }
 

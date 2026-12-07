@@ -2,6 +2,7 @@ import SwiftUI
 
 struct HomeView: View {
     @EnvironmentObject var store: Store
+    @State private var showSwitch = false
 
     var body: some View {
         ZStack {
@@ -27,8 +28,12 @@ struct HomeView: View {
             ToolbarItem(placement: .navigationBarLeading) {
                 NavigationLink { MoreView() } label: { Image(systemName: "gearshape.fill").foregroundColor(.white).frame(width: 38, height: 38).glassCircle() }
             }
+            ToolbarItem(placement: .navigationBarTrailing) {
+                Button { showSwitch = true } label: { AvatarView(profile: store.activeProfile, size: 36) }
+            }
         }
         .navigationDestination(for: Item.self) { DetailView(item: $0) }
+        .sheet(isPresented: $showSwitch) { ProfileGate { showSwitch = false }.environmentObject(store).presentationDetents([.medium]) }
     }
 }
 

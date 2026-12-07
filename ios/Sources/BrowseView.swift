@@ -179,12 +179,55 @@ struct LiveView: View {
 struct MoreView: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var updater: Updater
+    @AppStorage("theme") private var themeID = "original"
+    @AppStorage("uiSound") private var soundOn = true
+    @AppStorage("uiSoundPack") private var pack = 0
     @State private var confirmOut = false
 
     var body: some View {
         ZStack {
             Backdrop()
             List {
+                Section {
+                    NavigationLink { ProfilesView() } label: {
+                        HStack(spacing: 14) {
+                            AvatarView(profile: store.activeProfile, size: 54)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(store.activeProfile.name).font(.system(size: 18, weight: .bold)).foregroundColor(.white)
+                                Text("إدارة الملفات الشخصية والصور").font(.system(size: 12)).foregroundColor(.dim)
+                            }
+                        }
+                    }
+                }.listRowBackground(Color.white.opacity(0.06))
+
+                Section("الثيم") {
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 14) {
+                            ForEach(Themes.all) { t in
+                                Button { themeID = t.id; Sound.shared.click() } label: {
+                                    VStack(spacing: 6) {
+                                        Circle().fill(LinearGradient(colors: [t.accent, t.accent2], startPoint: .topLeading, endPoint: .bottomTrailing))
+                                            .frame(width: 52, height: 52)
+                                            .overlay(Circle().stroke(Color.white, lineWidth: themeID == t.id ? 3 : 0).padding(-4))
+                                            .overlay(Image(systemName: "checkmark").foregroundColor(.white).opacity(themeID == t.id ? 1 : 0))
+                                        Text(t.name).font(.system(size: 11, weight: .semibold)).foregroundColor(.white)
+                                    }
+                                }.buttonStyle(.plain)
+                            }
+                        }.padding(.vertical, 8).padding(.horizontal, 4)
+                    }
+                }.listRowBackground(Color.white.opacity(0.06))
+
+                Section("الصوت") {
+                    Toggle("أصوات النقر والتنقّل", isOn: $soundOn).tint(.accent2)
+                    if soundOn {
+                        Picker("نغمة النقر", selection: $pack) {
+                            Text("زجاج").tag(0); Text("غَيم").tag(1); Text("مطر").tag(2)
+                        }.pickerStyle(.segmented)
+                        .onChange(of: pack) { v in Sound.shared.preview(v) }
+                    }
+                }.listRowBackground(Color.white.opacity(0.06))
+
                 Section("قائمتي") {
                     if store.favorites.isEmpty { Text("لا توجد عناصر في قائمتك بعد").foregroundColor(.dim) }
                     ForEach(store.favorites, id: \.key) { it in
@@ -195,6 +238,7 @@ struct MoreView: View {
                         }
                     }
                 }.listRowBackground(Color.white.opacity(0.06))
+
                 Section("التطبيق") {
                     LabeledContent("النسخة", value: String(Updater.current))
                     if updater.hasUpdate {
@@ -203,6 +247,7 @@ struct MoreView: View {
                     Button { Task { await updater.check(silent: false) } } label: { Label(updater.checking ? "جارٍ التحقق…" : "التحقق من التحديث", systemImage: "arrow.triangle.2.circlepath") }
                     if let m = updater.message { Text(m).font(.system(size: 13)).foregroundColor(.dim) }
                 }.listRowBackground(Color.white.opacity(0.06))
+
                 Section("الاشتراك") {
                     if let a = store.account { LabeledContent("المستخدم", value: a.user); LabeledContent("السيرفر", value: a.server) }
                     if let i = store.info {
@@ -213,10 +258,18 @@ struct MoreView: View {
                     Button { store.reload() } label: { Label("تحديث المحتوى", systemImage: "arrow.clockwise") }
                     Button(role: .destructive) { confirmOut = true } label: { Label("تسجيل الخروج", systemImage: "rectangle.portrait.and.arrow.right") }
                 }.listRowBackground(Color.white.opacity(0.06))
+
+                Section {
+                    VStack(spacing: 6) {
+                        Text("By Ayham Group").font(.system(size: 20, weight: .light, design: .serif)).italic().tracking(1.5)
+                            .foregroundStyle(LinearGradient(colors: [.white, .accent2], startPoint: .leading, endPoint: .trailing))
+                        Text("صُنع بكُل حُب في الأنبار").font(.custom("Cairo-Regular", size: 12)).foregroundColor(.white.opacity(0.7))
+                    }.frame(maxWidth: .infinity).padding(.vertical, 8)
+                }.listRowBackground(Color.clear)
             }
             .scrollContentBackground(.hidden)
         }
-        .navigationTitle("المزيد")
+        .navigationTitle("الإعدادات").navigationBarTitleDisplayMode(.inline)
         .confirmationDialog("تسجيل الخروج؟", isPresented: $confirmOut) { Button("خروج", role: .destructive) { store.signOut() } }
     }
 }

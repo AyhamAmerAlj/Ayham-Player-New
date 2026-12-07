@@ -12,6 +12,8 @@ final class Store: ObservableObject {
     @Published var topRated: [Kind: [Item]] = [:]
     @Published var recentLive: [Item] = []
     @Published var recentSearches: [String] = []
+    @Published var profiles: [Profile] = []
+    @Published var activeID: String = "main"
     @Published var loading: Set<Kind> = []
     @Published var favorites: [Item] = []
     @Published var recent: [Item] = []
@@ -21,7 +23,16 @@ final class Store: ObservableObject {
 
     private let ud = UserDefaults.standard
 
+    private static let userKeys: Set<String> = ["favorites", "recent", "recentLive", "progress", "recentSearches"]
+    private func pk(_ key: String) -> String { Store.userKeys.contains(key) && activeID != "main" ? "\(activeID).\(key)" : key }
+
+    var activeProfile: Profile { profiles.first { $0.id == activeID } ?? profiles.first ?? Profile(id: "main", name: "أنا", avatar: 0) }
+
     init() {
+        profiles = load("profiles") ?? [Profile(id: "main", name: "أنا", avatar: 0)]
+        if profiles.isEmpty { profiles = [Profile(id: "main", name: "أنا", avatar: 0)] }
+        activeID = ud.string(forKey: "activeProfile") ?? "main"
+        if !profiles.contains(where: { $0.id == activeID }) { activeID = profiles[0].id }
         account = load("account")
         info = load("info")
         favorites = load("favorites") ?? []
@@ -34,11 +45,11 @@ final class Store: ObservableObject {
     }
 
     private func load<T: Decodable>(_ key: String) -> T? {
-        guard let d = ud.data(forKey: key) else { return nil }
+        guard let d = ud.data(forKey: pk(key)) else { return nil }
         return try? JSONDecoder().decode(T.self, from: d)
     }
     private func save<T: Encodable>(_ key: String, _ v: T) {
-        if let d = try? JSONEncoder().encode(v) { ud.set(d, forKey: key) }
+        if let d = try? JSONEncoder().encode(v) { ud.set(d, forKey: pk(key)) }
     }
 
     var api: XtreamAPI? { account.map { XtreamAPI(acc: $0) } }
@@ -207,5 +218,30 @@ final class Store: ObservableObject {
             }
             return out
         }.value
+    }
+
+    // MARK: الملفات الشخصية
+    func reloadUserData() {
+        favorites = load("favorites") ?? []; recent = load("recent") ?? []; recentLive = load("recentLive") ?? []
+        progress = load("progress") ?? [:]; recentSearches = load("recentSearches") ?? []
+    }
+    func switchProfile(_ id: String) {
+        guard profiles.contains(where: { $0.id == id }) else { return }
+        activeID = id; ud.set(id, forKey: "activeProfile"); reloadUserData()
+    }
+    func saveProfiles() { save("profiles", profiles) }
+    func addProfile(name: String, avatar: Int) -> Profile {
+        let p = Profile(id: UUID().uuidString.prefix(8).lowercased().description, name: name, avatar: avatar)
+        profiles.append(p); saveProfiles(); return p
+    }
+    func updateProfile(_ p: Profile) {
+        if let i = profiles.firstIndex(where: { $0.id == p.id }) { profiles[i] = p; saveProfiles() }
+    }
+    func deleteProfile(_ id: String) {
+        guard profiles.count > 1, id != "main" else { return }
+        profiles.removeAll { $0.id == id }; saveProfiles()
+        try? FileManager.default.removeItem(at: Profile.photoURL(id))
+        for k in Store.userKeys { ud.removeObject(forKey: "\(id).\(k)") }
+        if activeID == id { switchProfile(profiles[0].id) }
     }
 }
