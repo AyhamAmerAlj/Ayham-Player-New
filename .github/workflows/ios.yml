@@ -53,10 +53,14 @@ jobs:
       - name: Update source.json (للإضافة في برنامج التوقيع)
         run: |
           SIZE=$(stat -f%z ios/AyhamPlayer-iOS.ipa)
-          python3 ios/make_source.py "${{ github.run_number }}" "$SIZE"
           git config user.name "github-actions"
           git config user.email "actions@users.noreply.github.com"
-          git add ios/source.json
-          git commit -m "ios: update source.json to build ${{ github.run_number }} [skip ci]" || exit 0
-          git pull --rebase origin main
-          git push origin HEAD:main
+          for i in 1 2 3 4; do
+            git fetch origin main && git reset --hard origin/main
+            python3 ios/make_source.py "${{ github.run_number }}" "$SIZE"
+            git add ios/source.json
+            git commit -m "ios: update source.json to build ${{ github.run_number }} [skip ci]" || exit 0
+            git push origin HEAD:main && exit 0
+            sleep 5
+          done
+          exit 1
