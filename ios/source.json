@@ -17,18 +17,18 @@
       "tintColor": "7C3AED",
       "screenshotURLs": [],
       "version": "1.0",
-      "versionDate": "2026-12-07",
-      "versionDescription": "نسخة 14",
-      "downloadURL": "https://github.com/AyhamAmerAlj/Ayham-Player-New/releases/download/ios-build-14/AyhamPlayer-iOS.ipa",
-      "size": 18006193,
+      "versionDate": "2026-12-08",
+      "versionDescription": "نسخة 15",
+      "downloadURL": "https://github.com/AyhamAmerAlj/Ayham-Player-New/releases/download/ios-build-15/AyhamPlayer-iOS.ipa",
+      "size": 18006552,
       "versions": [
         {
           "version": "1.0",
-          "buildVersion": "14",
-          "date": "2026-12-07",
-          "localizedDescription": "نسخة 14",
-          "downloadURL": "https://github.com/AyhamAmerAlj/Ayham-Player-New/releases/download/ios-build-14/AyhamPlayer-iOS.ipa",
-          "size": 18006193
+          "buildVersion": "15",
+          "date": "2026-12-08",
+          "localizedDescription": "نسخة 15",
+          "downloadURL": "https://github.com/AyhamAmerAlj/Ayham-Player-New/releases/download/ios-build-15/AyhamPlayer-iOS.ipa",
+          "size": 18006552
         }
       ],
       "appPermissions": {
