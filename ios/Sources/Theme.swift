@@ -43,7 +43,7 @@ struct Backdrop: View {
             LinearGradient(colors: [Themes.current.top, .bg, Color.black.opacity(0.9)], startPoint: .topLeading, endPoint: .bottomTrailing)
             RadialGradient(colors: [Color.accent.opacity(0.34), .clear], center: UnitPoint(x: 0.05, y: 0.08), startRadius: 0, endRadius: 420)
             RadialGradient(colors: [Color.accent2.opacity(0.2), .clear], center: UnitPoint(x: 0.98, y: 0.88), startRadius: 0, endRadius: 380)
-        }.ignoresSafeArea().drawingGroup()
+        }.ignoresSafeArea()
     }
 }
 
