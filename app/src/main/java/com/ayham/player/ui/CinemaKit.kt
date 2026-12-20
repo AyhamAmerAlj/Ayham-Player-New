@@ -61,21 +61,18 @@ enum class RowStyle { PORTRAIT, LAND, RANK }
 /** عنوان صف: شريط لوني صغير + عنوان بخط عريض. */
 @Composable
 fun CinemaTitle(title: String, hpad: Dp) {
-    Row(Modifier.padding(start = hpad, end = hpad, top = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-        Box(Modifier.width(4.dp).height(20.dp).clip(RoundedCornerShape(3.dp)).background(Brush.verticalGradient(listOf(tc(0xFFD946EF), tc(0xFF7C3AED)))))
-        RText(title, 20, Color.White, bold = true, maxLines = 1)
-    }
+    RText(title, 21, tc(0xFFE5E5E5), bold = true, maxLines = 1, modifier = Modifier.padding(start = hpad, end = hpad, top = 8.dp))
 }
 
 /** بطاقة «تابع المشاهدة» الأفقية: بوستر صغير + العنوان + شريط التقدم. */
 @Composable
 fun LandCard(item: Item, h: Dp, modifier: Modifier = Modifier, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(6.dp)
     val prog = LocalProgress.current(item.key)
-    Focusable(modifier.width(h * 2.3f).height(h), shape, 1.08f, onClick = onClick) { f ->
+    Focusable(modifier.width(h * 2.3f).height(h), shape, 1.08f, chrome = false, onClick = onClick) { f ->
         Row(
-            Modifier.fillMaxSize().clip(shape).background(if (f) tc(0xFF2A1E4A) else tc(0xFF150E27))
-                .border(if (f) 2.dp else 1.dp, if (f) C.accent else tc(0x22FFFFFF), shape),
+            Modifier.fillMaxSize().clip(shape).background(if (f) tc(0xFF2B2B2B) else tc(0xFF181818))
+                .border(if (f) 3.dp else 0.dp, Color.White, shape),
         ) {
             Box(Modifier.width(h * 0.68f).fillMaxHeight()) {
                 Img(item.image, Modifier.fillMaxSize(), w = 300, h = 450)
@@ -90,10 +87,10 @@ fun LandCard(item: Item, h: Dp, modifier: Modifier = Modifier, onClick: () -> Un
                 Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     if (prog != null && prog > 0.02f) {
                         Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp)).background(tc(0x33FFFFFF))) {
-                            Box(Modifier.fillMaxWidth(prog.coerceIn(0f, 1f)).fillMaxHeight().background(Brush.horizontalGradient(listOf(tc(0xFF8B5CF6), tc(0xFFD946EF)))))
+                            Box(Modifier.fillMaxWidth(prog.coerceIn(0f, 1f)).fillMaxHeight().background(tc(0xFFE50914)))
                         }
                     }
-                    BodyText(if (LocalLang.current == "ar") "متابعة" else "Resume", 12, C.accent, bold = true, maxLines = 1)
+                    BodyText(if (LocalLang.current == "ar") "متابعة" else "Resume", 12, tc(0xFFE5E5E5), bold = true, maxLines = 1)
                 }
             }
         }
@@ -101,6 +98,7 @@ fun LandCard(item: Item, h: Dp, modifier: Modifier = Modifier, onClick: () -> Un
 }
 
 /** صف سينمائي: يدخل بحركة تلاشٍ وصعود، وبوسترات تكبر عند التركيز. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 fun CinemaRow(
     title: String, items: List<Item>, style: RowStyle, posterH: Dp, hpad: Dp,
@@ -113,6 +111,7 @@ fun CinemaRow(
     Column(Modifier.fillMaxWidth().graphicsLayer { alpha = a.value; translationY = (1f - a.value) * 36f }) {
         CinemaTitle(title, hpad)
         val rowH = if (style == RowStyle.LAND) posterH * 0.78f else posterH
+        androidx.compose.runtime.CompositionLocalProvider(androidx.compose.foundation.gestures.LocalBringIntoViewSpec provides rememberPivotSpec(hpad)) {
         LazyRow(
             Modifier.fillMaxWidth().height(rowH + 26.dp),
             contentPadding = PaddingValues(horizontal = hpad - 4.dp, vertical = 12.dp),
@@ -130,7 +129,7 @@ fun CinemaRow(
                             modifier = Modifier.offset(x = if (i == 9) 30.dp else 22.dp, y = 8.dp),
                             style = TextStyle(
                                 fontFamily = AppFont, fontSize = (posterH.value * 0.78f).sp, fontWeight = FontWeight.Black,
-                                color = tc(0x99C9B8F5), drawStyle = Stroke(width = 6f),
+                                color = tc(0xCCFFFFFF), drawStyle = Stroke(width = 5f),
                             ),
                             maxLines = 1,
                         )
@@ -138,6 +137,7 @@ fun CinemaRow(
                     }
                 }
             }
+        }
         }
     }
 }
@@ -152,8 +152,8 @@ fun CinemaBackdrop(url: String) {
             Img(u, Modifier.fillMaxSize().graphicsLayer { scaleX = z.value; scaleY = z.value }, w = 1280, h = 720)
         }
         // تدرجات: جهة النص أغمق، وأسفل الشاشة يذوب في الأسود
-        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(tc(0xE60B0614), tc(0x880B0614), tc(0x110B0614), tc(0x440B0614)))))
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to tc(0xAA0B0614), 0.28f to tc(0x000B0614), 0.52f to tc(0xCC05020B), 0.78f to tc(0xFA05020B), 1f to tc(0xFF05020B))))
+        Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(tc(0xE6000000), tc(0x88000000), tc(0x11000000), tc(0x33000000)))))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to tc(0x99000000), 0.28f to tc(0x00000000), 0.52f to C.bg.copy(alpha = 0.8f), 0.78f to C.bg.copy(alpha = 0.98f), 1f to C.bg)))
         ThemeState.palette.glow?.let { g ->
             Box(Modifier.fillMaxSize().background(Brush.radialGradient(listOf(g.copy(alpha = 0.28f), Color.Transparent), center = Offset(0f, 0f), radius = 1100f)))
         }
@@ -162,7 +162,7 @@ fun CinemaBackdrop(url: String) {
 
 @Composable
 private fun Pill(text: String) {
-    Box(Modifier.clip(RoundedCornerShape(50)).border(1.dp, tc(0x55FFFFFF), RoundedCornerShape(50)).background(tc(0x33000000)).padding(horizontal = 12.dp, vertical = 3.dp)) {
+    Box(Modifier.clip(RoundedCornerShape(4.dp)).border(1.dp, tc(0x55FFFFFF), RoundedCornerShape(4.dp)).padding(horizontal = 8.dp, vertical = 1.dp)) {
         BodyText(text, 13, tc(0xFFEFE8FF), bold = true, maxLines = 1)
     }
 }
@@ -183,11 +183,9 @@ fun CinemaHeroText(
         val d = if (it0.key == item.key) details else null
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(if (small) 4.dp else 9.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.clip(RoundedCornerShape(8.dp)).background(Brush.horizontalGradient(listOf(tc(0xFF7C3AED), tc(0xFFD946EF)))).padding(horizontal = 12.dp, vertical = 2.dp)) {
-                    RText(t(if (it0.kind == Kind.SERIES) "series" else "movies"), 13, Color.White, bold = true, maxLines = 1)
-                }
-                if (rank > 0) Box(Modifier.clip(RoundedCornerShape(8.dp)).background(Brush.horizontalGradient(listOf(tc(0xFFF59E0B), tc(0xFFEF4444)))).padding(horizontal = 10.dp, vertical = 2.dp)) {
-                    RText(if (arabic) "🔥 رقم $rank اليوم" else "🔥 #$rank today", 13, Color.White, bold = true, maxLines = 1)
+                RText(t(if (it0.kind == Kind.SERIES) "series" else "movies"), 15, tc(0xFFB3B3B3), bold = true, maxLines = 1)
+                if (rank > 0) Box(Modifier.clip(RoundedCornerShape(3.dp)).background(tc(0xFFE50914)).padding(horizontal = 8.dp, vertical = 2.dp)) {
+                    RText(if (arabic) "الأعلى 10 · رقم $rank اليوم" else "TOP 10 · #$rank today", 13, Color.White, bold = true, maxLines = 1)
                 }
                 (if (it0.key == item.key) imdb else null)?.let { ImdbBadge(it) }
                     ?: (d?.rating?.takeIf { it.isNotBlank() && it != "0" } ?: it0.rating.takeIf { it.isNotBlank() && it != "0" })?.let { RText("★ $it", 16, tc(0xFFF5C518), bold = true, maxLines = 1) }
@@ -210,19 +208,19 @@ fun CinemaHeroText(
                 if (plot.isNotBlank() && sH >= 500) BodyText(plot, 15, tc(0xFFE5DEF5), maxLines = 3, modifier = Modifier.fillMaxWidth(0.48f))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 4.dp)) {
-                Focusable(firstAction, RoundedCornerShape(28.dp), 1.08f, onClick = { if (it0.kind == Kind.MOVIE) vm.playMovie(it0) else vm.openDetail(it0) }) { f ->
+                Focusable(firstAction, RoundedCornerShape(6.dp), 1.08f, onClick = { if (it0.kind == Kind.MOVIE) vm.playMovie(it0) else vm.openDetail(it0) }) { f ->
                     Row(
-                        Modifier.clip(RoundedCornerShape(28.dp))
-                            .background(if (f) Color.White else tc(0xFFF1EAFF)).padding(horizontal = 26.dp, vertical = 9.dp),
+                        Modifier.clip(RoundedCornerShape(6.dp))
+                            .background(if (f) Color.White else tc(0xFFE6E6E6)).padding(horizontal = 26.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Icon(Icons.Filled.PlayArrow, null, tint = tc(0xFF1A0B33), modifier = Modifier.size(24.dp))
-                        RText(t("watch_now"), 17, tc(0xFF1A0B33), bold = true, maxLines = 1)
+                        Icon(Icons.Filled.PlayArrow, null, tint = Color.Black, modifier = Modifier.size(24.dp))
+                        RText(t("watch_now"), 17, Color.Black, bold = true, maxLines = 1)
                     }
                 }
-                Focusable(Modifier, RoundedCornerShape(28.dp), 1.08f, onClick = { vm.openDetail(it0) }) { f ->
+                Focusable(Modifier, RoundedCornerShape(6.dp), 1.08f, onClick = { vm.openDetail(it0) }) { f ->
                     Row(
-                        Modifier.clip(RoundedCornerShape(28.dp)).background(if (f) tc(0x88FFFFFF) else tc(0x55FFFFFF)).padding(horizontal = 20.dp, vertical = 9.dp),
+                        Modifier.clip(RoundedCornerShape(6.dp)).background(if (f) tc(0xCC6D6D6E) else tc(0x996D6D6E)).padding(horizontal = 20.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Icon(Icons.Filled.Info, null, tint = Color.White, modifier = Modifier.size(20.dp))
@@ -230,24 +228,41 @@ fun CinemaHeroText(
                     }
                 }
                 val inFav = vm.isIn("fav", it0)
-                Focusable(Modifier, RoundedCornerShape(28.dp), 1.08f, onClick = { vm.toggle("fav", it0) }) { f ->
+                Focusable(Modifier, RoundedCornerShape(6.dp), 1.08f, onClick = { vm.toggle("fav", it0) }) { f ->
                     Row(
-                        Modifier.clip(RoundedCornerShape(28.dp)).background(if (f) tc(0x88FFFFFF) else tc(0x55FFFFFF)).padding(horizontal = 18.dp, vertical = 9.dp),
+                        Modifier.clip(RoundedCornerShape(6.dp)).background(if (f) tc(0xCC6D6D6E) else tc(0x996D6D6E)).padding(horizontal = 18.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         Icon(if (inFav) Icons.Filled.Check else Icons.Filled.Add, null, tint = Color.White, modifier = Modifier.size(20.dp))
                         RText(t("my_list"), 15, Color.White, bold = true, maxLines = 1)
                     }
                 }
-                if (showTonight) Focusable(Modifier, RoundedCornerShape(28.dp), 1.08f, onClick = { vm.showTonight = true }) { f ->
+                if (showTonight) Focusable(Modifier, RoundedCornerShape(6.dp), 1.08f, onClick = { vm.showTonight = true }) { f ->
                     Row(
-                        Modifier.clip(RoundedCornerShape(28.dp)).background(if (f) tc(0x88FFFFFF) else tc(0x55FFFFFF)).padding(horizontal = 16.dp, vertical = 9.dp),
+                        Modifier.clip(RoundedCornerShape(6.dp)).background(if (f) tc(0xCC6D6D6E) else tc(0x996D6D6E)).padding(horizontal = 16.dp, vertical = 9.dp),
                         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
                         RText("🎬", 15, Color.White)
                         RText(if (arabic) "الليلة" else "Tonight", 15, Color.White, bold = true, maxLines = 1)
                     }
                 }
+            }
+        }
+    }
+}
+
+/** تمرير ناعم: العنصر المُركَّز يثبت عند الحافة الأمامية للصف بحركة سلسة. */
+@OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
+@Composable
+fun rememberPivotSpec(pad: Dp): androidx.compose.foundation.gestures.BringIntoViewSpec {
+    val px = with(androidx.compose.ui.platform.LocalDensity.current) { pad.toPx() }
+    return remember(px) {
+        object : androidx.compose.foundation.gestures.BringIntoViewSpec {
+            override val scrollAnimationSpec: androidx.compose.animation.core.AnimationSpec<Float> =
+                tween(durationMillis = 300, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+            override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+                val end = offset + size
+                return if (offset >= px && end <= containerSize) 0f else offset - px
             }
         }
     }

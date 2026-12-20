@@ -76,10 +76,7 @@ object C {
 }
 
 val AppFont = FontFamily(
-    Font(R.font.cairo_regular, FontWeight.Normal),
-    Font(R.font.cairo_medium, FontWeight.Medium),
-    Font(R.font.cairo_semibold, FontWeight.SemiBold),
-    Font(R.font.cairo_bold, FontWeight.Bold),
+    Font(R.font.tajawal_regular, FontWeight.Normal),
 )
 
 val LocalLang = compositionLocalOf { "ar" }
@@ -165,6 +162,7 @@ fun Focusable(
     shape: Shape = RoundedCornerShape(14.dp),
     focusScale: Float = 1.07f,
     onLongClick: (() -> Unit)? = null,
+    chrome: Boolean = true,
     onClick: () -> Unit,
     content: @Composable (focused: Boolean) -> Unit,
 ) {
@@ -178,7 +176,7 @@ fun Focusable(
         modifier = modifier
             .graphicsLayer { scaleX = sc; scaleY = sc }
             .then(
-                if (focused) (if (Perf.on) Modifier.border(2.5.dp, C.accent, shape) else Modifier.border(2.5.dp, C.glow, shape))
+                if (!chrome) Modifier else if (focused) (if (Perf.on) Modifier.border(2.5.dp, C.accent, shape) else Modifier.border(2.5.dp, C.glow, shape))
                 else Modifier.border(1.dp, tc(0x22FFFFFF), shape)
             )
             .onFocusChanged { if (it.isFocused && !focused) UiSound.move(); focused = it.isFocused }

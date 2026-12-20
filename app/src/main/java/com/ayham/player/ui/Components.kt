@@ -109,17 +109,17 @@ fun PosterCard(
     focusScale: Float = 1.06f,
     onClick: () -> Unit,
 ) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(6.dp)
     val compact = isCompact()
     val ww = if (w != Dp.Unspecified) w else if (compact) 118.dp else 132.dp
     val hh = if (h != Dp.Unspecified) h else if (compact) 177.dp else 198.dp
     val rating = item.rating.trim().takeIf { it.isNotBlank() && it != "0" && it != "0.0" }
 
-    Focusable(modifier = modifier.width(ww).height(hh), shape = shape, focusScale = focusScale, onClick = onClick) { f ->
+    Focusable(modifier = modifier.width(ww).height(hh), shape = shape, focusScale = focusScale, chrome = false, onClick = onClick) { f ->
         if (f && item.kind != Kind.LIVE) androidx.compose.runtime.LaunchedEffect(item.key) { kotlinx.coroutines.delay(350); Prefetch.fn?.invoke(item) }
         Box(
             Modifier.fillMaxSize().clip(shape).background(C.surface)
-                .then(if (f) Modifier.border(2.5.dp, Brush.horizontalGradient(listOf(tc(0xFF8B5CF6), tc(0xFFD946EF))), shape) else Modifier)
+                .then(if (f) Modifier.border(3.dp, Color.White, shape) else Modifier)
         ) {
             if (item.image.isBlank()) {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
@@ -128,27 +128,11 @@ fun PosterCard(
             }
             Img(item.image, Modifier.fillMaxSize())
 
-            // شارة التقييم الذكية أعلى البوستر
-            if (rating != null) {
-                Box(
-                    Modifier.align(Alignment.TopEnd).padding(6.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(tc(0xDD0B0616))
-                        .border(0.8.dp, tc(0x55F5C518), RoundedCornerShape(6.dp))
-                        .padding(horizontal = 6.dp, vertical = 2.dp)
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                        RText("★", 11, tc(0xFFF5C518), bold = true)
-                        RText(rating, 11, Color.White, bold = true)
-                    }
-                }
-            }
-
             // شريط تقدم المشاهدة أسفل الفيلم الذي بدأته
             val prog = if (item.kind == Kind.MOVIE) LocalProgress.current(item.key) else null
             if (prog != null && prog > 0.03f && prog < 0.92f) {
                 Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(4.dp).background(tc(0x55000000))) {
-                    Box(Modifier.fillMaxWidth(prog).fillMaxHeight().background(Brush.horizontalGradient(listOf(tc(0xFF8B5CF6), tc(0xFFD946EF)))))
+                    Box(Modifier.fillMaxWidth(prog).fillMaxHeight().background(tc(0xFFE50914)))
                 }
             }
 
@@ -158,16 +142,16 @@ fun PosterCard(
             if (item.kind != Kind.LIVE && addedSec > 0 && ageSec in 0L..(7L * 86400L)) {
                 Box(
                     Modifier.align(Alignment.TopStart).padding(6.dp)
-                        .clip(RoundedCornerShape(6.dp))
-                        .background(Brush.horizontalGradient(listOf(tc(0xFF8B5CF6), tc(0xFFD946EF))))
+                        .clip(RoundedCornerShape(3.dp))
+                        .background(tc(0xFFE50914))
                         .padding(horizontal = 6.dp, vertical = 2.dp)
                 ) { RText(t(if (item.kind == Kind.SERIES) "badge_new_ep" else "badge_new"), 10, Color.White, bold = true, maxLines = 1) }
             }
 
             // طبقة تدرج سينمائي وعنوان العمل أسفل البوستر
-            Box(
+            if (f || item.image.isBlank()) Box(
                 Modifier.align(Alignment.BottomStart).fillMaxWidth()
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, tc(0xAA05020B), tc(0xF505020B))))
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, tc(0xAA000000), tc(0xF2000000))))
                     .padding(start = 8.dp, end = 8.dp, top = 22.dp, bottom = 8.dp),
             ) {
                 BodyText(item.name, 12, if (f) Color.White else C.text, bold = true, maxLines = 2)

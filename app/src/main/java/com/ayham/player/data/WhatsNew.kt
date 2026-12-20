@@ -2,8 +2,10 @@ package com.ayham.player.data
 
 /** ما الجديد في التحديث: يُحدَّث النص مع كل إصدار. يظهر مرة واحدة لكل إصدار ويمكن إغلاقه. */
 object WhatsNew {
-    const val id = "297"
+    const val id = "298"
     val ar = listOf(
+        "🔤 خط Tajawal صار الخط الرسمي للتطبيق",
+        "🎬 واجهة الأفلام والمسلسلات بأسلوب نتفلكس: بوسترات نظيفة بإطار أبيض عند التركيز، عناوين صفوف بسيطة، شريط تقدم أحمر، وتمرير أفقي أنعم بين العناصر",
         "📺 القنوات: اكتب رقم القناة من الريموت للقفز لها، زر «القناة السابقة»، وسهم لأعلى/لأسفل يفتح قائمة القنوات بدون إيقاف البث",
         "⏱ مؤقت النوم (15 إلى 120 دقيقة) من أزرار المشغّل أو من الإعدادات",
         "▶️ عند فتح التطبيق: بطاقة «تكمل المشاهدة؟» لآخر عمل شاهدته",
@@ -69,6 +71,8 @@ object WhatsNew {
         "تقييمات متعددة وبحث ذكي بالجملة ووصف القصة",
     )
     val en = listOf(
+        "🔤 Tajawal is now the app's official font",
+        "🎬 Movies & series redesigned in a Netflix-style look: clean posters with a white focus frame, simple row titles, red progress bar and smoother horizontal scrolling",
         "📺 Live: type a channel number on the remote to jump, last-channel key, and Up/Down opens the channel list without stopping the stream",
         "⏱ Sleep timer (15 to 120 minutes) from the player buttons or the settings",
         "▶️ On launch: a \"Continue watching?\" card for the last title you watched",

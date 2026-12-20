@@ -44,8 +44,8 @@ fun RankRow(
                             fontFamily = AppFont,
                             fontSize = (posterH.value * 0.78f).sp,
                             fontWeight = FontWeight.Black,
-                            color = tc(0x33140A28),
-                            drawStyle = Stroke(width = 7f),
+                            color = tc(0xCCFFFFFF),
+                            drawStyle = Stroke(width = 5f),
                         ),
                         maxLines = 1,
                     )
