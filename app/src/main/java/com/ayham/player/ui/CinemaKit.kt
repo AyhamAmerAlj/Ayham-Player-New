@@ -34,6 +34,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -122,7 +125,7 @@ fun CinemaRow(
                 val fm = Modifier.onFocusChanged { f -> if (f.hasFocus) onFocus(it) }.then(if (first && i == 0) Modifier.autoFocus() else Modifier)
                 when (style) {
                     RowStyle.LAND -> LandCard(it, rowH, fm) { onOpen(it) }
-                    RowStyle.PORTRAIT -> PosterCard(it, fm, w = posterH * 0.68f, h = posterH, focusScale = 1.12f) { onOpen(it) }
+                    RowStyle.PORTRAIT -> ExpandCard(it, fm, posterH) { onOpen(it) }
                     RowStyle.RANK -> Row(verticalAlignment = Alignment.Bottom) {
                         androidx.compose.material3.Text(
                             text = "${i + 1}",
@@ -146,10 +149,8 @@ fun CinemaRow(
 @Composable
 fun CinemaBackdrop(url: String) {
     Box(Modifier.fillMaxSize()) {
-        androidx.compose.animation.Crossfade(targetState = url, modifier = Modifier.fillMaxSize(), animationSpec = tween(650), label = "cbg") { u ->
-            val z = remember { Animatable(1f) }
-            LaunchedEffect(u) { z.snapTo(1f); delay(1800); if (!Perf.on) z.animateTo(1.08f, tween(18000, easing = androidx.compose.animation.core.LinearEasing)) }
-            Img(u, Modifier.fillMaxSize().graphicsLayer { scaleX = z.value; scaleY = z.value }, w = 1280, h = 720)
+        androidx.compose.animation.Crossfade(targetState = url, modifier = Modifier.fillMaxSize(), animationSpec = tween(350), label = "cbg") { u ->
+            Img(u, Modifier.fillMaxSize(), w = 1280, h = 720)
         }
         // تدرجات: جهة النص أغمق، وأسفل الشاشة يذوب في الأسود
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(listOf(tc(0xE6000000), tc(0x88000000), tc(0x11000000), tc(0x33000000)))))
@@ -263,6 +264,40 @@ fun rememberPivotSpec(pad: Dp): androidx.compose.foundation.gestures.BringIntoVi
             override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
                 val end = offset + size
                 return if (offset >= px && end <= containerSize) 0f else offset - px
+            }
+        }
+    }
+}
+
+/** بطاقة تتمدد عند التركيز: البوستر ينفتح جانبيًا لتظهر لوحة معلومات العمل، بدون أي قفزة بالحجم. */
+@Composable
+fun ExpandCard(item: Item, modifier: Modifier, h: Dp, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(8.dp)
+    var foc by remember { mutableStateOf(false) }
+    val pw = h * 0.68f
+    val w by androidx.compose.animation.core.animateDpAsState(if (foc) pw + h * 0.95f else pw, tween(210, easing = androidx.compose.animation.core.FastOutSlowInEasing), label = "xw")
+    val prog = if (item.kind == Kind.MOVIE) LocalProgress.current(item.key) else null
+    Focusable(modifier.width(w).height(h).onFocusChanged { foc = it.hasFocus }, shape, 1f, chrome = false, onClick = onClick) { f ->
+        if (f && item.kind != Kind.LIVE) LaunchedEffect(item.key) { delay(350); Prefetch.fn?.invoke(item) }
+        Row(Modifier.fillMaxSize().clip(shape).background(tc(0xFF181818)).border(if (f) 3.dp else 0.dp, Color.White, shape)) {
+            Box(Modifier.width(pw).fillMaxHeight()) {
+                Img(item.image, Modifier.fillMaxSize(), w = 300, h = 450)
+                if (item.image.isBlank()) RText(item.name.take(1), 44, tc(0xFF555555), bold = true, modifier = Modifier.align(Alignment.Center))
+                if (prog != null && prog > 0.03f && prog < 0.92f) {
+                    Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(4.dp).background(tc(0x66000000))) {
+                        Box(Modifier.fillMaxWidth(prog).fillMaxHeight().background(tc(0xFFE50914)))
+                    }
+                }
+            }
+            if (f) Column(Modifier.weight(1f).fillMaxHeight().padding(12.dp), verticalArrangement = Arrangement.SpaceBetween) {
+                BodyText(item.name, 15, Color.White, bold = true, maxLines = 4)
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    item.rating.trim().takeIf { it.isNotBlank() && it != "0" && it != "0.0" }?.let { RText("★ $it", 15, tc(0xFFF5C518), bold = true, maxLines = 1) }
+                    BodyText(t(if (item.kind == Kind.SERIES) "series" else "movies"), 12, tc(0xFFB3B3B3), maxLines = 1)
+                    Box(Modifier.clip(RoundedCornerShape(4.dp)).background(Color.White).padding(horizontal = 10.dp, vertical = 3.dp)) {
+                        RText(t("watch_now"), 12, Color.Black, bold = true, maxLines = 1)
+                    }
+                }
             }
         }
     }

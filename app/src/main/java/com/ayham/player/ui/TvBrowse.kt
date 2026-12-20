@@ -76,13 +76,13 @@ fun TvBrowse(vm: AppViewModel, kind: Kind) {
         }
     }
     val list: List<Item> = if (searching) found else pager.items
-    var contItems by remember(kind, vm.dataVersion) { mutableStateOf<List<Item>>(emptyList()) }
     var top10 by remember(kind, vm.dataVersion) { mutableStateOf<List<Item>>(emptyList()) }
     LaunchedEffect(kind, vm.dataVersion, vm.history.size) {
-        contItems = vm.historyOf(kind).distinctBy { it.key }.take(20)
         top10 = runCatching { vm.topItems(kind, 10) }.getOrDefault(emptyList())
     }
     var focusItem by remember(sel, searching) { mutableStateOf<Item?>(null) }
+    var focusReq by remember { mutableStateOf<Item?>(null) }
+    LaunchedEffect(focusReq) { delay(170); focusItem = focusReq }
     val item = focusItem ?: list.firstOrNull()
 
     var details by remember { mutableStateOf<Details?>(null) }
@@ -128,11 +128,11 @@ fun TvBrowse(vm: AppViewModel, kind: Kind) {
                 item(key = "_search") {
                     Focusable(shape = RoundedCornerShape(20.dp), focusScale = 1.06f, onClick = { showSearch = !showSearch; if (!showSearch) q = "" }) { f ->
                         Row(
-                            Modifier.clip(RoundedCornerShape(20.dp)).background(if (f) C.primary else if (showSearch) tc(0x887C3AED) else tc(0x44000000)).padding(horizontal = 14.dp, vertical = 5.dp),
+                            Modifier.clip(RoundedCornerShape(20.dp)).background(if (f) Color.White else if (showSearch) tc(0x66FFFFFF) else tc(0x55000000)).padding(horizontal = 14.dp, vertical = 5.dp),
                             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
                         ) {
-                            Icon(Icons.Filled.Search, null, tint = Color.White, modifier = Modifier.size(16.dp))
-                            RText(t("search"), 14, Color.White, bold = f || showSearch, maxLines = 1)
+                            Icon(Icons.Filled.Search, null, tint = if (f) Color.Black else Color.White, modifier = Modifier.size(16.dp))
+                            RText(t("search"), 14, if (f) Color.Black else Color.White, bold = f || showSearch, maxLines = 1)
                         }
                     }
                 }
@@ -160,16 +160,13 @@ fun TvBrowse(vm: AppViewModel, kind: Kind) {
             }
             LazyColumn(Modifier.fillMaxWidth().height(rowBlock * 1.28f)) {
                 val feed = sel == "feed" && !searching
-                if (feed && contItems.isNotEmpty()) item(key = "row_cont") {
-                    CinemaRow(if (ar) "تابع المشاهدة" else "Continue watching", contItems, RowStyle.LAND, posterH, 44.dp, first = initFocus, onFocus = { focusItem = it }, onOpen = { vm.openDetail(it) })
-                }
                 if (feed && top10.size >= 5) item(key = "row_top10") {
                     CinemaRow(if (ar) (if (kind == Kind.SERIES) "الأعلى 10 مسلسلات" else "الأعلى 10 أفلام") else (if (kind == Kind.SERIES) "Top 10 series" else "Top 10 movies"),
-                        top10, RowStyle.RANK, posterH, 44.dp, order = 1, first = initFocus && contItems.isEmpty(), onFocus = { focusItem = it }, onOpen = { vm.openDetail(it) })
+                        top10, RowStyle.RANK, posterH, 44.dp, order = 1, first = initFocus, onFocus = { focusReq = it }, onOpen = { vm.openDetail(it) })
                 }
                 item(key = "row_main") {
-                    BrowseRow(if (searching) t("search") else if (feed) (if (ar) "أُضيف حديثًا" else "New arrivals") else selLabel, list, posterH, onFocus = { focusItem = it }, onOpen = { vm.openDetail(it) },
-                        first = initFocus && !(feed && (contItems.isNotEmpty() || top10.size >= 5))) { i ->
+                    BrowseRow(if (searching) t("search") else if (feed) (if (ar) "أُضيف حديثًا" else "New arrivals") else selLabel, list, posterH, onFocus = { focusReq = it }, onOpen = { vm.openDetail(it) },
+                        first = initFocus && !(feed && top10.size >= 5)) { i ->
                         if (!searching && i >= list.size - 12) pager.loadMore()
                     }
                 }
@@ -181,7 +178,7 @@ fun TvBrowse(vm: AppViewModel, kind: Kind) {
                     }
                     val ri = rowItems
                     if (ri == null) Box(Modifier.fillMaxWidth().height(rowBlock).padding(start = 44.dp, top = 6.dp)) { RText(c.name, 17, C.textDim, bold = true, maxLines = 1) }
-                    else if (ri.isNotEmpty()) BrowseRow(c.name, ri, posterH, onFocus = { focusItem = it }, onOpen = { vm.openDetail(it) })
+                    else if (ri.isNotEmpty()) BrowseRow(c.name, ri, posterH, onFocus = { focusReq = it }, onOpen = { vm.openDetail(it) })
                 }
             }
         }
@@ -202,8 +199,8 @@ private fun BrowseChip(label: String, selected: Boolean, onClick: () -> Unit) {
     Focusable(shape = RoundedCornerShape(20.dp), focusScale = 1.06f, onClick = onClick) { f ->
         Box(
             Modifier.clip(RoundedCornerShape(20.dp))
-                .background(if (f) C.primary else if (selected) tc(0x887C3AED) else tc(0x44000000))
+                .background(if (f) Color.White else if (selected) tc(0x99FFFFFF) else tc(0x55000000))
                 .padding(horizontal = 16.dp, vertical = 5.dp),
-        ) { RText(label, 14, Color.White, bold = selected || f, maxLines = 1) }
+        ) { RText(label, 14, if (f || selected) Color.Black else Color.White, bold = selected || f, maxLines = 1) }
     }
 }

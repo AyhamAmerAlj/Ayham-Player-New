@@ -67,17 +67,16 @@ fun TvHome(
             val d = items.filter { it.kind != Kind.LIVE }.distinctBy { it.key }
             if (d.size >= min) l.add(HomeRow(k, label, d, style))
         }
-        add("cont", T_continue_watching, vm.recent, RowStyle.LAND)
-        add("hm", T_hall_movies, horrorMovies, min = 3)
-        add("hs", T_hall_series, horrorSeries, min = 3)
         val top = (topMovies.take(5) + topSeries.take(5)).sortedByDescending { it.rating.toFloatOrNull() ?: 0f }
         add("top10", if (vm.lang == "ar") "أفضل 10 اليوم" else "Top 10 today", top, RowStyle.RANK, 5)
+        add("tm", T_trend_movies, trendMovies, min = 3)
+        add("ts", T_trend_series, trendSeries, min = 3)
         add("nm", T_movies + " · " + T_recent_movies.substringBefore("(").trim(), newMovies)
         add("ns", T_series + " · " + T_recent_series.substringBefore("(").trim(), newSeries)
         add("rm", T_rec_movies.substringBefore("(").trim(), recMovies, min = 4)
         add("rs", T_rec_series.substringBefore("(").trim(), recSeries, min = 4)
-        add("tm", T_trend_movies, trendMovies, min = 3)
-        add("ts", T_trend_series, trendSeries, min = 3)
+        add("hm", T_hall_movies, horrorMovies, min = 3)
+        add("hs", T_hall_series, horrorSeries, min = 3)
         add("topm", T_movies + " ★", topMovies, min = 3)
         add("tops", T_series + " ★", topSeries, min = 3)
         add("fav", T_my_list, vm.favorites)
@@ -92,6 +91,9 @@ fun TvHome(
 
     val first = rows.first().items.first()
     var item by remember { mutableStateOf(first) }
+    var focusReq by remember { mutableStateOf(first) }
+    // تأخير بسيط: لا يتبدل البانر إلا بعد توقف التقليب، فيبقى التمرير خفيفًا وسلسًا
+    LaunchedEffect(focusReq) { delay(170); item = focusReq }
     var details by remember { mutableStateOf<Details?>(null) }
     var imdb by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(item.key) {
@@ -122,33 +124,8 @@ fun TvHome(
                 itemsIndexed(rows, key = { _, r -> r.key }) { i, r ->
                     CinemaRow(
                         r.label, r.items, r.style, posterH, 44.dp, order = i, first = i == 0,
-                        onFocus = { item = it }, onOpen = { vm.openDetail(it) },
+                        onFocus = { focusReq = it }, onOpen = { vm.openDetail(it) },
                     )
-                }
-            }
-        }
-        // بطاقة «كمّل المشاهدة» مرة واحدة لكل جلسة
-        var resumeShow by remember { mutableStateOf(!vm.resumeAsked && vm.recent.isNotEmpty()) }
-        val last = vm.recent.firstOrNull()
-        if (resumeShow && last != null) {
-            val prog = vm.progressOf(last.key)
-            val pct = if (prog != null && prog.second > 0) prog.first * 100 / prog.second else -1L
-            val timeTxt = if (prog != null && last.kind == Kind.MOVIE && pct in 5..95) {
-                val sec = prog.first / 1000
-                (sec / 60).toString() + ":" + (sec % 60).toString().padStart(2, '0')
-            } else null
-            LaunchedEffect(Unit) { vm.resumeAsked = true; delay(12_000); resumeShow = false }
-            val ar2 = vm.lang == "ar"
-            Column(
-                Modifier.align(Alignment.BottomEnd).padding(end = 44.dp, bottom = 44.dp)
-                    .clip(RoundedCornerShape(18.dp)).background(C.surface)
-                    .padding(horizontal = 24.dp, vertical = 18.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                RText((if (ar2) "كمّل «" else "Continue \u201c") + last.name + (if (ar2) "»؟" else "\u201d?") + (if (timeTxt != null) "  ·  $timeTxt" else ""), 20, C.text, bold = true, maxLines = 2)
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    GlowButton(if (ar2) "تشغيل" else "Play", Modifier.autoFocus(), primary = true) { resumeShow = false; vm.openDetail(last) }
-                    GlowButton(if (ar2) "لاحقًا" else "Later") { resumeShow = false }
                 }
             }
         }

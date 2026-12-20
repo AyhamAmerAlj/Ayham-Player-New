@@ -2,8 +2,11 @@ package com.ayham.player.data
 
 /** ما الجديد في التحديث: يُحدَّث النص مع كل إصدار. يظهر مرة واحدة لكل إصدار ويمكن إغلاقه. */
 object WhatsNew {
-    const val id = "298"
+    const val id = "299"
     val ar = listOf(
+        "🎞 قوائم جديدة بالكامل: البوستر ينفتح جانبيًا عند التركيز ويكشف اسم العمل وتقييمه، وترتيب أقسام جديد وألوان سينمائية",
+        "⚡ تقليب أخف وأسلم: الخلفية والتفاصيل تتحدث بعد توقف التقليب بلحظة",
+        "حذف «تابع المشاهدة» من الرئيسية",
         "🔤 خط Tajawal صار الخط الرسمي للتطبيق",
         "🎬 واجهة الأفلام والمسلسلات بأسلوب نتفلكس: بوسترات نظيفة بإطار أبيض عند التركيز، عناوين صفوف بسيطة، شريط تقدم أحمر، وتمرير أفقي أنعم بين العناصر",
         "📺 القنوات: اكتب رقم القناة من الريموت للقفز لها، زر «القناة السابقة»، وسهم لأعلى/لأسفل يفتح قائمة القنوات بدون إيقاف البث",
@@ -71,6 +74,9 @@ object WhatsNew {
         "تقييمات متعددة وبحث ذكي بالجملة ووصف القصة",
     )
     val en = listOf(
+        "🎞 Brand-new lists: the poster expands sideways on focus to reveal title and rating, with a new row order and cinematic colors",
+        "⚡ Lighter, smoother browsing: backdrop and details update a moment after you stop scrolling",
+        "Removed \"Continue watching\" from home",
         "🔤 Tajawal is now the app's official font",
         "🎬 Movies & series redesigned in a Netflix-style look: clean posters with a white focus frame, simple row titles, red progress bar and smoother horizontal scrolling",
         "📺 Live: type a channel number on the remote to jump, last-channel key, and Up/Down opens the channel list without stopping the stream",
