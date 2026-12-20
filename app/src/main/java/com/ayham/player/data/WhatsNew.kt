@@ -2,8 +2,11 @@ package com.ayham.player.data
 
 /** ما الجديد في التحديث: يُحدَّث النص مع كل إصدار. يظهر مرة واحدة لكل إصدار ويمكن إغلاقه. */
 object WhatsNew {
-    const val id = "296"
+    const val id = "297"
     val ar = listOf(
+        "📺 القنوات: اكتب رقم القناة من الريموت للقفز لها، زر «القناة السابقة»، وسهم لأعلى/لأسفل يفتح قائمة القنوات بدون إيقاف البث",
+        "⏱ مؤقت النوم (15 إلى 120 دقيقة) من أزرار المشغّل أو من الإعدادات",
+        "▶️ عند فتح التطبيق: بطاقة «تكمل المشاهدة؟» لآخر عمل شاهدته",
         "📱 رمز QR لحسابك في الإعدادات ← الحساب والتطبيق: امسحه من تطبيق الآيفون فيدخل بنفس الحساب مباشرة",
         "المواسم والحلقات بتصميم جديد: أقراص مواسم رفيعة، كادر كبير للحلقة المحددة بتفاصيلها وقصتها يتبدّل بنعومة، وشريط فيلم بلقطات صغيرة. وإرجاع قائمة الأفلام والمسلسلات للتصميم السلس السابق بدون الشريط الجانبي",
         "🎬 «المسرح»: واجهة سينمائية جديدة للأفلام والمسلسلات على التلفاز: شريط أقسام جانبي، خلفية حيّة تتلوّن بلون البوستر، بوسترات أكبر، وأرفف تابع المشاهدة وأعلى 10",
@@ -66,6 +69,9 @@ object WhatsNew {
         "تقييمات متعددة وبحث ذكي بالجملة ووصف القصة",
     )
     val en = listOf(
+        "📺 Live: type a channel number on the remote to jump, last-channel key, and Up/Down opens the channel list without stopping the stream",
+        "⏱ Sleep timer (15 to 120 minutes) from the player buttons or the settings",
+        "▶️ On launch: a \"Continue watching?\" card for the last title you watched",
         "📱 Account QR in Settings → Account & app: scan it from the iPhone app to sign in with the same account instantly",
         "New seasons & episodes design: slim season pills, a large spotlight frame for the focused episode with its plot, and a film-strip of thumbnails. The movies/series list returns to the previous smooth layout without the side rail",
         "🎬 \"Theatre\": a new cinematic movies & series screen for TV with a side category rail, a live backdrop tinted by the poster colour, bigger posters, and continue-watching / top-10 shelves",

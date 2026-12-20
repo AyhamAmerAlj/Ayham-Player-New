@@ -241,6 +241,7 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var resumeLive by mutableStateOf(store.resumeLive)
     fun changeResumeLive(v: Boolean) { resumeLive = v; store.resumeLive = v }
     private var resumeTried = false
+    var resumeAsked = false
     /** تشغيل آخر قناة مباشرة تلقائياً عند فتح التطبيق (اختياري من الإعدادات). */
     fun maybeResumeLive() {
         if (resumeTried) return

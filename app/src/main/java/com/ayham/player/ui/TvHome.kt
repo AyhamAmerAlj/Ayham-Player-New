@@ -3,6 +3,10 @@ package com.ayham.player.ui
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.background
+import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -120,6 +124,31 @@ fun TvHome(
                         r.label, r.items, r.style, posterH, 44.dp, order = i, first = i == 0,
                         onFocus = { item = it }, onOpen = { vm.openDetail(it) },
                     )
+                }
+            }
+        }
+        // بطاقة «كمّل المشاهدة» مرة واحدة لكل جلسة
+        var resumeShow by remember { mutableStateOf(!vm.resumeAsked && vm.recent.isNotEmpty()) }
+        val last = vm.recent.firstOrNull()
+        if (resumeShow && last != null) {
+            val prog = vm.progressOf(last.key)
+            val pct = if (prog != null && prog.second > 0) prog.first * 100 / prog.second else -1L
+            val timeTxt = if (prog != null && last.kind == Kind.MOVIE && pct in 5..95) {
+                val sec = prog.first / 1000
+                (sec / 60).toString() + ":" + (sec % 60).toString().padStart(2, '0')
+            } else null
+            LaunchedEffect(Unit) { vm.resumeAsked = true; delay(12_000); resumeShow = false }
+            val ar2 = vm.lang == "ar"
+            Column(
+                Modifier.align(Alignment.BottomEnd).padding(end = 44.dp, bottom = 44.dp)
+                    .clip(RoundedCornerShape(18.dp)).background(C.surface)
+                    .padding(horizontal = 24.dp, vertical = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                RText((if (ar2) "كمّل «" else "Continue \u201c") + last.name + (if (ar2) "»؟" else "\u201d?") + (if (timeTxt != null) "  ·  $timeTxt" else ""), 20, C.text, bold = true, maxLines = 2)
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    GlowButton(if (ar2) "تشغيل" else "Play", Modifier.autoFocus(), primary = true) { resumeShow = false; vm.openDetail(last) }
+                    GlowButton(if (ar2) "لاحقًا" else "Later") { resumeShow = false }
                 }
             }
         }

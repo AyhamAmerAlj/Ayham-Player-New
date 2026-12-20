@@ -29,6 +29,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material.icons.filled.GraphicEq
+import androidx.compose.material.icons.filled.FormatListBulleted
+import androidx.compose.material.icons.filled.Timer
 import androidx.compose.material.icons.filled.HdrOn
 import androidx.compose.material.icons.filled.HighQuality
 import androidx.compose.material.icons.filled.Memory
@@ -125,7 +127,7 @@ import com.ayham.player.data.PlayRequest
 import kotlinx.coroutines.delay
 import java.util.Locale
 
-private enum class Panel { MENU, SUBS, SUBURL, SUBPHONE, TRYSUB, AUDIO, EPG, COLORS, STATS }
+private enum class Panel { MENU, SUBS, SUBURL, SUBPHONE, TRYSUB, AUDIO, EPG, COLORS, STATS, CHANNELS, SLEEP }
 
 /** قنوات المباريات: نكتشفها من اسم القناة (رياضة، beIN، SSC، دوري، كأس ...). */
 private val MATCH_RE = Regex(
@@ -216,6 +218,10 @@ fun PlayerScreen(vm: AppViewModel, req: PlayRequest, onExit: () -> Unit) {
     var barVisible by remember { mutableStateOf(false) }
     var zapTick by remember { mutableIntStateOf(0) }
     var zapShow by remember { mutableStateOf(false) }
+    var lastIdx by remember { mutableIntStateOf(-1) }
+    var numBuf by remember { mutableStateOf("") }
+    var numTick by remember { mutableIntStateOf(0) }
+    var sleepEnd by remember { mutableLongStateOf(0L) }
     LaunchedEffect(zapTick) { if (zapTick > 0) { zapShow = true; delay(3000); zapShow = false } }
     var epgList by remember { mutableStateOf<List<com.ayham.player.data.EpgEntry>>(emptyList()) }
     var epgFull by remember { mutableStateOf<List<com.ayham.player.data.EpgEntry>>(emptyList()) }
@@ -483,12 +489,41 @@ fun PlayerScreen(vm: AppViewModel, req: PlayRequest, onExit: () -> Unit) {
         showToast(if (ms > 0) "+${ms / 1000}" else "${ms / 1000}")
     }
 
-    fun go(delta: Int) {
-        val n = index + delta
-        if (n in queue.indices) {
+    fun jumpTo(n: Int) {
+        if (n in queue.indices && n != index) {
+            lastIdx = index
             index = n
             if (queue[n].isLive) zapTick++
         }
+    }
+
+    fun go(delta: Int) { jumpTo(index + delta) }
+
+    // إدخال رقم القناة من الريموت: يقفز بعد ثانيتين من آخر رقم (أو فورًا بـ OK)
+    LaunchedEffect(numTick) {
+        if (numTick == 0 || numBuf.isEmpty()) return@LaunchedEffect
+        delay(1800)
+        val n = numBuf.toIntOrNull()
+        numBuf = ""
+        if (n != null && n in 1..queue.size) jumpTo(n - 1) else showToast(if (vm.lang == "ar") "لا توجد قناة بهذا الرقم" else "No channel with that number")
+    }
+
+    // مؤقت النوم: ينبّه قبل دقيقة ثم يوقف التشغيل ويغلق المشغّل
+    LaunchedEffect(sleepEnd) {
+        if (sleepEnd == 0L) return@LaunchedEffect
+        var warned = false
+        while (true) {
+            val left = sleepEnd - android.os.SystemClock.elapsedRealtime()
+            if (left <= 0L) break
+            if (left <= 60_000L && !warned) {
+                warned = true
+                showToast(if (vm.lang == "ar") "سيتوقف التشغيل بعد دقيقة" else "Playback stops in 1 minute")
+            }
+            delay(1000)
+        }
+        exo.pause()
+        sleepEnd = 0L
+        exit()
     }
 
 
@@ -575,6 +610,27 @@ fun PlayerScreen(vm: AppViewModel, req: PlayRequest, onExit: () -> Unit) {
             AKeyEvent.KEYCODE_MEDIA_PREVIOUS, AKeyEvent.KEYCODE_CHANNEL_DOWN -> { go(-1); return true }
             AKeyEvent.KEYCODE_MENU -> { panel = Panel.MENU; controls = false; return true }
         }
+        if (queue[index].isLive && panel == null && !controls) {
+            val d = when (code) {
+                in AKeyEvent.KEYCODE_0..AKeyEvent.KEYCODE_9 -> code - AKeyEvent.KEYCODE_0
+                in AKeyEvent.KEYCODE_NUMPAD_0..AKeyEvent.KEYCODE_NUMPAD_9 -> code - AKeyEvent.KEYCODE_NUMPAD_0
+                else -> -1
+            }
+            if (d >= 0) { if (numBuf.length < 4) numBuf += d.toString(); numTick++; return true }
+            val okK = code == AKeyEvent.KEYCODE_DPAD_CENTER || code == AKeyEvent.KEYCODE_ENTER || code == AKeyEvent.KEYCODE_NUMPAD_ENTER
+            if (okK && numBuf.isNotEmpty()) {
+                okSwallow[0] = true
+                val n = numBuf.toIntOrNull()
+                numBuf = ""
+                if (n != null && n in 1..queue.size) jumpTo(n - 1) else showToast(if (vm.lang == "ar") "لا توجد قناة بهذا الرقم" else "No channel with that number")
+                return true
+            }
+            if (code == AKeyEvent.KEYCODE_LAST_CHANNEL) {
+                if (lastIdx in queue.indices) jumpTo(lastIdx)
+                return true
+            }
+            if (code == AKeyEvent.KEYCODE_GUIDE) { panel = Panel.CHANNELS; return true }
+        }
         if (errorMsg != null && (code == AKeyEvent.KEYCODE_DPAD_CENTER || code == AKeyEvent.KEYCODE_ENTER)) {
             retry()
             return true
@@ -598,7 +654,7 @@ fun PlayerScreen(vm: AppViewModel, req: PlayRequest, onExit: () -> Unit) {
             return when {
                 code == AKeyEvent.KEYCODE_DPAD_LEFT -> { go(-1); true }
                 code == AKeyEvent.KEYCODE_DPAD_RIGHT -> { go(1); true }
-                code == AKeyEvent.KEYCODE_DPAD_UP || code == AKeyEvent.KEYCODE_DPAD_DOWN -> { controls = true; true }
+                code == AKeyEvent.KEYCODE_DPAD_UP || code == AKeyEvent.KEYCODE_DPAD_DOWN -> { panel = Panel.CHANNELS; true }
                 ok -> { okSwallow[0] = true; controls = true; true }
                 else -> false
             }
@@ -1223,6 +1279,8 @@ fun PlayerScreen(vm: AppViewModel, req: PlayRequest, onExit: () -> Unit) {
                             }
                             if (!queue[index].isLive) IconBtn(Icons.Filled.Audiotrack) { panel = Panel.AUDIO; controls = false }
                             if (sportLike) IconBtn(Icons.Filled.Tune, active = colorOn) { panel = Panel.COLORS; controls = false }
+                            if (queue[index].isLive && queue.size > 1) IconBtn(Icons.Filled.FormatListBulleted) { panel = Panel.CHANNELS; controls = false }
+                            IconBtn(Icons.Filled.Timer, active = sleepEnd > 0L) { panel = Panel.SLEEP; controls = false }
                             if (queue[index].isLive) IconBtn(Icons.Filled.GridView) { openMultiFromPlayer() }
                             IconBtn(Icons.Filled.Tune) { panel = Panel.MENU; controls = false }
                         }
@@ -1261,6 +1319,15 @@ fun PlayerScreen(vm: AppViewModel, req: PlayRequest, onExit: () -> Unit) {
                     ) { BodyText(if (ar) "إلغاء" else "Cancel", 14, C.text) }
                 }
             }
+        }
+
+        if (numBuf.isNotEmpty() && queue[index].isLive) {
+            Box(
+                Modifier.align(Alignment.TopEnd).padding(top = if (compact) 24.dp else 48.dp, end = if (compact) 18.dp else 48.dp)
+                    .clip(RoundedCornerShape(16.dp)).background(tc(0xCC140A26))
+                    .border(1.2.dp, Brush.horizontalGradient(listOf(C.primary, C.accent)), RoundedCornerShape(16.dp))
+                    .padding(horizontal = 22.dp, vertical = 10.dp),
+            ) { RText(numBuf, if (compact) 34 else 52, Color.White, bold = true) }
         }
 
         // شريط تبديل القناة: شعار + اسم + البرنامج الحالي والتالي، يظهر ثلاث ثوانٍ ثم يختفي
@@ -1328,6 +1395,8 @@ fun PlayerScreen(vm: AppViewModel, req: PlayRequest, onExit: () -> Unit) {
                         RText(t("settings"), 26, C.text, bold = true)
                         if (!queue[index].isLive) PanelItem(t("subtitles"), modifier = Modifier.autoFocus()) { panel = Panel.SUBS }
                         PanelItem(if (vm.lang == "ar") "📊 حالة التشغيل (تشخيص التقطيع)" else "📊 Playback stats (stutter diagnosis)") { panel = Panel.STATS }
+                        PanelItem(if (vm.lang == "ar") "⏱ مؤقت النوم" else "⏱ Sleep timer",
+                            sub = if (sleepEnd > 0L) ((sleepEnd - android.os.SystemClock.elapsedRealtime()) / 60_000L + 1).toString() + (if (vm.lang == "ar") " د متبقية" else " min left") else null) { panel = Panel.SLEEP }
                         if (sportLike) PanelItem(if (vm.lang == "ar") "🎨 ألوان المباراة" else "🎨 Match colors", selected = colorOn, modifier = Modifier.autoFocus()) { panel = Panel.COLORS }
                         if (!queue[index].isLive) PanelItem(t("audio_tracks")) { panel = Panel.AUDIO }
                         if (!queue[index].isLive) {
@@ -1524,6 +1593,42 @@ fun PlayerScreen(vm: AppViewModel, req: PlayRequest, onExit: () -> Unit) {
                         }
                     }
 
+
+                    Panel.CHANNELS -> {
+                        RText(if (vm.lang == "ar") "القنوات" else "Channels", 26, C.text, bold = true)
+                        val chState = androidx.compose.foundation.lazy.rememberLazyListState(maxOf(0, index - 3))
+                        LazyColumn(state = chState, verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
+                            items(queue.size) { n ->
+                                PanelItem((n + 1).toString() + "   " + queue[n].title, selected = n == index, modifier = if (n == index) Modifier.autoFocus() else Modifier) {
+                                    jumpTo(n); panel = null
+                                }
+                            }
+                        }
+                    }
+
+                    Panel.SLEEP -> {
+                        val ar = vm.lang == "ar"
+                        RText(if (ar) "مؤقت النوم" else "Sleep timer", 26, C.text, bold = true)
+                        val opts = listOf(15, 30, 45, 60, 90, 120)
+                        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
+                            items(opts.size) { n ->
+                                val m = opts[n]
+                                PanelItem(if (ar) "$m دقيقة" else "$m min", modifier = if (n == 1) Modifier.autoFocus() else Modifier) {
+                                    sleepEnd = android.os.SystemClock.elapsedRealtime() + m * 60_000L
+                                    showToast(if (ar) "سيتوقف التشغيل بعد $m دقيقة" else "Playback stops in $m min")
+                                    panel = null
+                                }
+                            }
+                            if (sleepEnd > 0L) item {
+                                PanelItem(if (ar) "إلغاء المؤقت" else "Cancel timer") {
+                                    sleepEnd = 0L
+                                    showToast(if (ar) "تم إلغاء المؤقت" else "Timer cancelled")
+                                    panel = null
+                                }
+                            }
+                            item { PanelItem(t("back")) { panel = Panel.MENU } }
+                        }
+                    }
 
                     Panel.AUDIO -> {
                         val ar = vm.lang == "ar"
