@@ -1,6 +1,8 @@
 package com.ayham.player.ui
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -105,8 +107,12 @@ fun XmasBanner(ar: Boolean, modifier: Modifier = Modifier) {
     val txt = remember(tick) { XmasSeason.banner(ar) }
     val shape = RoundedCornerShape(50)
     Row(
-        modifier.clip(shape).glass(shape, false, Color(0xFFBFE6FF)).padding(horizontal = 18.dp, vertical = 6.dp),
+        modifier.clip(shape).xmasGlass(shape).padding(horizontal = 18.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) { RText(txt, 14, Color.White, bold = true, maxLines = 1) }
 }
+
+private fun Modifier.xmasGlass(shape: androidx.compose.ui.graphics.Shape): Modifier =
+    this.background(Brush.verticalGradient(listOf(Color(0xFFBFE6FF).copy(alpha = 0.22f), Color(0xFFBFE6FF).copy(alpha = 0.07f))), shape)
+        .border(1.dp, Brush.linearGradient(listOf(Color.White.copy(alpha = 0.6f), Color.White.copy(alpha = 0.06f), Color.White.copy(alpha = 0.3f))), shape)
