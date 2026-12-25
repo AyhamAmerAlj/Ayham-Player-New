@@ -3,6 +3,7 @@ import SwiftUI
 struct HomeView: View {
     @EnvironmentObject var store: Store
     @State private var showSwitch = false
+    @State private var xmas: [Item] = []
 
     var body: some View {
         ZStack {
@@ -13,6 +14,10 @@ struct HomeView: View {
                     if !heroItems.isEmpty { HeroCarousel(items: heroItems) }
                     else if !store.loading.isEmpty { ProgressView("جارٍ تحميل المحتوى…").tint(.white).frame(maxWidth: .infinity).padding(.top, 80) }
 
+                    if XmasSeason.active {
+                        XmasBanner().frame(maxWidth: .infinity)
+                        if xmas.count >= 3 { PosterRow(title: "🎄 أجواء الكرسمس", items: xmas) }
+                    }
                     PosterRow(title: "تابع المشاهدة", items: store.recent)
                     PosterRow(title: "قائمتي", items: store.favorites.filter { $0.kind != .live })
                     TopRow(title: "الأعلى 10 · أفلام", items: Array((store.topRated[.movie] ?? []).prefix(10)))
@@ -22,6 +27,15 @@ struct HomeView: View {
                 }
                 .padding(.bottom, 30)
             }.ignoresSafeArea(edges: .top)
+        }
+        .task(id: store.loading.isEmpty) {
+            guard XmasSeason.active, store.loading.isEmpty else { return }
+            var all: [Item] = []
+            for w in ["christmas", "xmas", "santa", "noel", "grinch", "home alone", "polar express", "الكريسماس", "الكرسمس", "عيد الميلاد"] {
+                all += await store.searchAsync(w, kinds: [.movie, .series]).prefix(20)
+            }
+            var seen = Set<String>()
+            xmas = Array(all.filter { !$0.image.isEmpty && seen.insert($0.key).inserted }.sorted { $0.rating > $1.rating }.prefix(30))
         }
         .toolbarBackground(.hidden, for: .navigationBar)
         .toolbar {

@@ -180,6 +180,7 @@ struct MoreView: View {
     @EnvironmentObject var store: Store
     @EnvironmentObject var updater: Updater
     @AppStorage("theme") private var themeID = "original"
+    @AppStorage("snow") private var snowOn = true
     @AppStorage("uiSound") private var soundOn = true
     @AppStorage("uiSoundPack") private var pack = 0
     @State private var confirmOut = false
@@ -217,6 +218,10 @@ struct MoreView: View {
                         }.padding(.vertical, 8).padding(.horizontal, 4)
                     }
                 }.listRowBackground(Color.white.opacity(0.06))
+
+                if XmasSeason.active {
+                    Section("الكرسمس") { Toggle("❄ الثلج المتساقط", isOn: $snowOn).tint(.accent2) }.listRowBackground(Color.white.opacity(0.06))
+                }
 
                 Section("الصوت") {
                     Toggle("أصوات النقر والتنقّل", isOn: $soundOn).tint(.accent2)

@@ -35,6 +35,7 @@ struct RootView: View {
     @State private var splash = true
     @State private var gate = true
     @AppStorage("theme") private var themeID = "original"
+    @AppStorage("snow") private var snowOn = true
 
     var body: some View {
         let _ = Themes.apply(themeID)
@@ -44,11 +45,13 @@ struct RootView: View {
                 else if gate && store.profiles.count > 1 { ProfileGate { withAnimation { gate = false } } }
                 else { MainTabs() }
             }.id(themeID)
+            if snowOn && XmasSeason.active { SnowOverlay().zIndex(5) }
             if splash {
                 SplashView { withAnimation(.easeInOut(duration: 0.55)) { splash = false } }
                     .transition(.opacity).zIndex(10)
             }
         }
+        .onAppear { XmasSeason.sync(themeID: &themeID) }
         .fullScreenCover(item: $store.playRequest) { req in
             PlayerScreen(req: req).environmentObject(store)
         }
