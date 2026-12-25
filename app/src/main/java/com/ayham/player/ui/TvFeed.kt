@@ -282,7 +282,7 @@ fun FeedHome(
         (trendMovies.take(2) + trendSeries.take(2) + topMovies.take(2) + topSeries.take(1)).filter { it.image.isNotBlank() }.distinctBy { it.key }.take(5)
     }
     val tr = vm.recent
-    val rows = remember(xmas, top10, tr, trendMovies, trendSeries, newMovies, newSeries, recMovies, recSeries, topMovies, horrorMovies, horrorSeries, vm.later, vm.lang) {
+    val rows = run {
         buildList {
             if (xmas.size >= 3) add(FeedRowDef("xmas", if (ar) "🎄 أجواء الكرسمس" else "🎄 Christmas picks", xmas))
             add(FeedRowDef("top10", if (ar) "أفضل 10 اليوم" else "Top 10 today", top10))
@@ -310,7 +310,7 @@ fun FeedBrowse(vm: AppViewModel, kind: Kind) {
         hero = runCatching { vm.topItems(kind, 12) }.getOrDefault(emptyList()).filter { it.image.isNotBlank() }.take(5)
     }
     val cats = vm.categories[kind].orEmpty()
-    val rows = remember(kind, vm.dataVersion, cats, vm.lang) {
+    val rows = run {
         buildList {
             add(FeedRowDef("top10_$kind", if (ar) "أفضل 10 اليوم" else "Top 10 today", loader = { vm.topItems(kind, 10) }))
             add(FeedRowDef("cont_$kind", t("continue_watching"), vm.historyOf(kind).distinctBy { it.key }.take(20), remain = true))

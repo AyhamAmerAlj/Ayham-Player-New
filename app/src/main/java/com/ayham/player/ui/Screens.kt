@@ -1,3 +1,4 @@
+@file:OptIn(androidx.compose.ui.ExperimentalComposeUiApi::class)
 package com.ayham.player.ui
 
 import kotlinx.coroutines.launch
