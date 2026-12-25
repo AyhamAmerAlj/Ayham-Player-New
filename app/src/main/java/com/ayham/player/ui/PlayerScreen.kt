@@ -44,6 +44,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material3.Icon
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.material.icons.filled.ArrowForward
 import androidx.compose.material.icons.filled.Audiotrack
 import androidx.compose.material.icons.filled.PictureInPictureAlt
 import androidx.compose.material.icons.filled.Close
@@ -127,7 +129,7 @@ import com.ayham.player.data.PlayRequest
 import kotlinx.coroutines.delay
 import java.util.Locale
 
-private enum class Panel { MENU, SUBS, SUBURL, SUBPHONE, TRYSUB, AUDIO, EPG, COLORS, STATS, CHANNELS, SLEEP }
+private enum class Panel { MENU, SUBS, SUBURL, SUBPHONE, TRYSUB, AUDIO, EPG, COLORS, STATS, CHANNELS, SLEEP, EPISODES }
 
 /** قنوات المباريات: نكتشفها من اسم القناة (رياضة، beIN، SSC، دوري، كأس ...). */
 private val MATCH_RE = Regex(
@@ -1200,13 +1202,14 @@ fun PlayerScreen(vm: AppViewModel, req: PlayRequest, onExit: () -> Unit) {
                         horizontalArrangement = Arrangement.spacedBy(14.dp),
                     ) {
                         if (!tv) IconBtn(Icons.Filled.ArrowBack, size = 44.dp) { exit() }
-                        BodyText(queue[index].title, 20, C.text, bold = true, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
+                        if (queue[index].isLive || compact) BodyText(queue[index].title, 20, C.text, bold = true, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
                         if (queue[index].isLive) {
                             Box(Modifier.clip(RoundedCornerShape(10.dp)).background(C.danger).padding(horizontal = 10.dp, vertical = 3.dp)) {
                                 BodyText(t("live_badge"), 12, Color.White, bold = true)
                             }
                         }
                     }
+                    if (!queue[index].isLive && !compact) VodHeader(vm, req.item, queue[index].title, isSeries) { exit() }
                     if (queue[index].isLive && epgList.isNotEmpty()) {
                         Column(
                             Modifier.align(Alignment.TopStart).padding(start = if (compact) 18.dp else 28.dp, top = if (compact) 70.dp else 92.dp),
@@ -1239,7 +1242,7 @@ fun PlayerScreen(vm: AppViewModel, req: PlayRequest, onExit: () -> Unit) {
                             }
                         }
                     }
-                    if (!queue[index].isLive) VodTechPanel(
+                    if (!queue[index].isLive && compact) VodTechPanel(
                         exo, Modifier.align(Alignment.TopStart).padding(start = if (compact) 18.dp else 28.dp, top = if (compact) 64.dp else 84.dp),
                     )
                     Column(
@@ -1251,7 +1254,23 @@ fun PlayerScreen(vm: AppViewModel, req: PlayRequest, onExit: () -> Unit) {
                             touch()
                         }
                         if (!queue[index].isLive) ProgressRow(exo, barFocus, onVisible = { barVisible = it }, onToggle = { togglePlay() }, tint = tint, ar = vm.lang == "ar", marks = remember(index) { vm.store.introProfile(queue[index].key)?.let { listOf(it.first, it.second) } ?: emptyList() }) { touch() }
-                        Row(
+                        if (!queue[index].isLive && !compact) {
+                            val ar = vm.lang == "ar"
+                            CompositionLocalProvider(LocalLayoutDirection provides (if (ar) LayoutDirection.Rtl else LayoutDirection.Ltr)) {
+                                Row(
+                                    Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    VodPill(if (isPlaying) (if (ar) "إيقاف مؤقت" else "Pause") else (if (ar) "تشغيل" else "Play"), if (isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow, primary = true, modifier = Modifier.focusRequester(playFocus)) { togglePlay(); touch() }
+                                    if (queue.size > 1) VodPill(if (ar) "الحلقات" else "Episodes", Icons.Filled.FormatListBulleted) { panel = Panel.EPISODES; controls = false }
+                                    VodPill(if (ar) "الصوت والترجمة" else "Audio & subtitles", Icons.Filled.Audiotrack) { panel = Panel.AUDIO; controls = false }
+                                    VodPill(if (ar) "السرعة" else "Speed", Icons.Filled.Speed, badge = speedLabel(speed)) { cycleSpeed(); touch() }
+                                    VodPill(if (ar) "المزيد" else "More", Icons.Filled.Tune) { panel = Panel.MENU; controls = false }
+                                    if (queue.size > 1 && index + 1 < queue.size) VodPill(if (ar) "الحلقة التالية" else "Next episode", Icons.Filled.SkipNext) { go(1); touch() }
+                                }
+                            }
+                        } else Row(
                             Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
@@ -1630,6 +1649,18 @@ fun PlayerScreen(vm: AppViewModel, req: PlayRequest, onExit: () -> Unit) {
                         }
                     }
 
+                    Panel.EPISODES -> {
+                        RText(if (vm.lang == "ar") "الحلقات" else "Episodes", 26, C.text, bold = true)
+                        val epState = androidx.compose.foundation.lazy.rememberLazyListState(maxOf(0, index - 2))
+                        LazyColumn(state = epState, verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
+                            items(queue.size) { n ->
+                                PanelItem(queue[n].title, selected = n == index, modifier = if (n == index) Modifier.autoFocus() else Modifier) {
+                                    jumpTo(n); panel = null
+                                }
+                            }
+                        }
+                    }
+
                     Panel.AUDIO -> {
                         val ar = vm.lang == "ar"
                         val audio = tracks.groups.filter { it.type == MC.TRACK_TYPE_AUDIO }
@@ -1639,6 +1670,7 @@ fun PlayerScreen(vm: AppViewModel, req: PlayRequest, onExit: () -> Unit) {
                         }
                         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
                             val flatAudio = audio.flatMap { g -> (0 until g.length).map { g to it } }
+                            item { PanelItem(if (ar) "الترجمة" else "Subtitles") { panel = Panel.SUBS } }
                             if (flatAudio.isEmpty()) item { BodyText(if (ar) "لا توجد مسارات صوت في هذا العمل" else "No audio tracks", 14, C.textDim) }
                             items(flatAudio.size) { n ->
                                 val (g, i) = flatAudio[n]
@@ -2277,4 +2309,61 @@ private fun colorPaint(v: List<Float>): android.graphics.Paint {
     m.postConcat(android.graphics.ColorMatrix(floatArrayOf(con, 0f, 0f, 0f, t, 0f, con, 0f, 0f, t, 0f, 0f, con, 0f, t, 0f, 0f, 0f, 1f, 0f)))
     m.postConcat(android.graphics.ColorMatrix(floatArrayOf(1f + warm * 0.15f, 0f, 0f, 0f, 0f, 0f, 1f, 0f, 0f, 0f, 0f, 0f, 1f - warm * 0.15f, 0f, 0f, 0f, 0f, 0f, 1f, 0f)))
     return android.graphics.Paint().apply { colorFilter = android.graphics.ColorMatrixColorFilter(m) }
+}
+
+
+@Composable
+private fun VodPill(label: String, icon: androidx.compose.ui.graphics.vector.ImageVector, primary: Boolean = false, badge: String? = null, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(16.dp)
+    Focusable(modifier, shape, 1.06f, chrome = false, onClick = onClick) { f ->
+        val white = f || primary
+        Row(
+            Modifier.clip(shape)
+                .then(if (white) Modifier.background(Color.White.copy(alpha = if (f) 1f else 0.9f), shape) else Modifier.feedGlass(shape, false))
+                .then(if (f && primary) Modifier.border(3.dp, Color(0xFFE50914), shape) else Modifier)
+                .padding(horizontal = 18.dp, vertical = 11.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            val fg = if (white) Color.Black else Color.White
+            Icon(icon, null, tint = fg, modifier = Modifier.size(20.dp))
+            RText(label, 15, fg, bold = true, maxLines = 1)
+            if (badge != null) Box(Modifier.clip(RoundedCornerShape(6.dp)).background(fg.copy(alpha = 0.18f)).padding(horizontal = 6.dp, vertical = 1.dp)) { RText(badge, 11, fg, bold = true, maxLines = 1) }
+        }
+    }
+}
+
+/** رأس المشغّل للأفلام والمسلسلات: زر رجوع + شعار/اسم العمل + سطر الحلقة، وساعة بالزاوية المقابلة. */
+@Composable
+private fun BoxScope.VodHeader(vm: AppViewModel, item: com.ayham.player.data.Item?, title: String, isSeries: Boolean, onBack: () -> Unit) {
+    val ar = vm.lang == "ar"
+    val art by androidx.compose.runtime.produceState<com.ayham.player.data.TmdbArt?>(null, item?.key) { value = item?.let { vm.art(it) } }
+    var clock by remember { mutableStateOf("") }
+    LaunchedEffect(Unit) {
+        val f = java.text.SimpleDateFormat("hh:mm a", java.util.Locale.getDefault())
+        while (true) { clock = f.format(java.util.Date()); delay(20_000) }
+    }
+    CompositionLocalProvider(LocalLayoutDirection provides (if (ar) LayoutDirection.Rtl else LayoutDirection.Ltr)) {
+        Row(
+            Modifier.align(Alignment.TopStart).padding(horizontal = 36.dp, vertical = 26.dp),
+            verticalAlignment = Alignment.Top,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Focusable(Modifier, RoundedCornerShape(50), 1.08f, chrome = false, onClick = onBack) { f ->
+                Box(Modifier.size(44.dp).clip(RoundedCornerShape(50)).feedGlass(RoundedCornerShape(50), f), contentAlignment = Alignment.Center) {
+                    Icon(if (ar) Icons.Filled.ArrowForward else Icons.Filled.ArrowBack, null, tint = Color.White, modifier = Modifier.size(24.dp))
+                }
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                val logo = art?.logo.orEmpty()
+                val main = (item?.let { rememberArabicName(it) ?: it.name }) ?: title
+                if (logo.isNotBlank() && item != null) Img(logo, Modifier.height(54.dp).widthIn(max = 300.dp), androidx.compose.ui.layout.ContentScale.Fit, w = 480, h = 160)
+                else RText(main, 26, Color.White, bold = true, maxLines = 1)
+                if (isSeries && item != null) BodyText(title, 15, Color(0xFFE0E0E0), maxLines = 1)
+            }
+        }
+        Box(Modifier.align(Alignment.TopEnd).padding(horizontal = 36.dp, vertical = 30.dp).clip(RoundedCornerShape(50)).feedGlass(RoundedCornerShape(50), false).padding(horizontal = 16.dp, vertical = 6.dp)) {
+            BodyText(clock, 14, Color.White, bold = true, maxLines = 1)
+        }
+    }
 }
