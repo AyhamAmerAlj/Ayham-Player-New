@@ -49,6 +49,7 @@ object Themes {
     const val VIC11 = "vic11"
     const val CY19 = "cy19"
     const val BLOOD = "blood"
+    const val SNOW = "snow"
 
     val original = Palette(
         id = ORIGINAL,
@@ -257,7 +258,34 @@ object Themes {
         glow = Color(0xFFB30B1C),
     )
 
-    val all: List<Palette> = listOf(original, barcelona, dark, light, ayham, royal, vic11, cy19, blood)
+    /** الثلجي: أزرق جليدي عميق مع أحمر الكرسمس للتمييز وذهبي دافئ. */
+    private val snowRemap: Map<Long, Long> = mapOf(
+        0x030106L to 0x040A16L, 0x05020BL to 0x06101FL, 0x06020DL to 0x06101FL, 0x080414L to 0x06101FL,
+        0x0A0418L to 0x081428L, 0x0A0518L to 0x081428L, 0x0B0614L to 0x06101FL, 0x0B0616L to 0x06101FL,
+        0x0E0820L to 0x0C1A33L, 0x0F0720L to 0x0C1A33L, 0x120A24L to 0x0C1A33L, 0x120A26L to 0x0C1A33L,
+        0x140A26L to 0x0C1A33L, 0x140A2BL to 0x0C1A33L, 0x1A0B3AL to 0x12284AL, 0x1B0D3DL to 0x14294DL,
+        0x1C1033L to 0x132A4DL, 0x2A1260L to 0x1C3C6BL, 0x2A1850L to 0x1C3C6BL, 0x3B1A7AL to 0x275188L,
+        0x3B1A86L to 0x2A558EL,
+        0x5B21B6L to 0x1A5FA8L, 0x6D28D9L to 0x1E78C8L, 0x7C3AEDL to 0x2E91E3L, 0x8B5CF6L to 0x3FA9F5L,
+        0x8B1FD9L to 0x1E78C8L, 0x9F67FFL to 0x7CC4FFL, 0xA855F7L to 0x5BB9FFL, 0xA78BFAL to 0x9AD8FFL,
+        0xC4A1FFL to 0xC2E6FFL, 0xD946EFL to 0xE53945L, 0xE879F9L to 0xFF6B75L,
+        0xA99BC4L to 0xA9C4DEL, 0xBDB2D6L to 0xC5D9ECL, 0xD9CCF5L to 0xE2EFFBL, 0xE5DEF5L to 0xEEF6FDL,
+        0xF5F0FFL to 0xF4FAFFL,
+        0xF5C518L to 0xFFD54FL,
+    )
+
+    val snow = Palette(
+        id = SNOW,
+        bg = Color(0xFF06101F), bg2 = Color(0xFF0C1A33), surface = Color(0xFF132A4D), surfaceHi = Color(0xFF1C3C6B),
+        primary = Color(0xFF3FA9F5), primaryLight = Color(0xFF9AD8FF), accent = Color(0xFFE53945),
+        text = Color(0xFFF4FAFF), textDim = Color(0xFFA9C4DE), danger = Color(0xFFFFB347), ok = Color(0xFF5EEAD4),
+        remap = snowRemap,
+        stripe = listOf(Color(0xFFE53945), Color(0xFF3FA9F5)),
+        gold = Color(0xFFFFD54F),
+        glow = Color(0xFF3FA9F5),
+    )
+
+    val all: List<Palette> = listOf(original, barcelona, dark, light, ayham, royal, vic11, cy19, blood, snow)
 
     fun byId(id: String): Palette = all.firstOrNull { it.id == id } ?: original
 }
@@ -299,7 +327,10 @@ object AppIcon {
     const val DEFAULT = "default"
     const val VIC11 = "vic11"
     const val CY19 = "cy19"
-    val all = listOf(DEFAULT, VIC11, CY19)
+    const val XMAS = "xmas"
+    val all = listOf(DEFAULT, VIC11, CY19, XMAS)
+    /** أيقونة الكرسمس تظهر للاختيار فقط خلال المناسبة (أو إن كانت مفعّلة حاليًا). */
+    val shown: List<String> get() = all.filter { it != XMAS || XmasSeason.active || id == XMAS }
 
     var id: String by mutableStateOf(DEFAULT)
         private set
@@ -309,26 +340,29 @@ object AppIcon {
     fun res(): Int = when (id) {
         VIC11 -> com.ayham.player.R.drawable.ic_launcher_vic11
         CY19 -> com.ayham.player.R.drawable.ic_launcher_cy19
+        XMAS -> com.ayham.player.R.drawable.ic_launcher_xmas
         else -> com.ayham.player.R.drawable.ic_launcher
     }
     fun resOf(k: String): Int = when (k) {
         VIC11 -> com.ayham.player.R.drawable.ic_launcher_vic11
         CY19 -> com.ayham.player.R.drawable.ic_launcher_cy19
+        XMAS -> com.ayham.player.R.drawable.ic_launcher_xmas
         else -> com.ayham.player.R.drawable.ic_launcher
     }
-    fun themeOf(k: String): String = when (k) { VIC11 -> Themes.VIC11; CY19 -> Themes.CY19; else -> Themes.ORIGINAL }
-    fun nameOf(k: String, ar: Boolean): String = when (k) { VIC11 -> "VIC11"; CY19 -> "CY19"; else -> if (ar) "الأصلي" else "Original" }
+    fun themeOf(k: String): String = when (k) { VIC11 -> Themes.VIC11; CY19 -> Themes.CY19; XMAS -> Themes.SNOW; else -> Themes.ORIGINAL }
+    fun nameOf(k: String, ar: Boolean): String = when (k) { VIC11 -> "VIC11"; CY19 -> "CY19"; XMAS -> if (ar) "كرسمس ❄" else "Christmas ❄"; else -> if (ar) "الأصلي" else "Original" }
 
     /** ألوان الافتتاحية حسب الشعار: (لون أول، لون ثانٍ، خلفية). */
     fun splashColors(): Triple<Color, Color, Color> = when (id) {
         VIC11 -> Triple(Color(0xFFD14B86), Color(0xFFFF9A7A), Color(0xFF0C0618))
         CY19 -> Triple(Color(0xFF5B3DF5), Color(0xFFFF3AA8), Color(0xFF08031C))
+        XMAS -> Triple(Color(0xFF3FA9F5), Color(0xFFE53945), Color(0xFF040A16))
         else -> Triple(Color(0xFF8B5CF6), Color(0xFFD946EF), Color(0xFF030106))
     }
 
     /** يبدّل الأيقونة فعلياً: يفعّل الاسم البديل الجديد أولاً ثم يعطّل الباقي حتى لا يختفي التطبيق من القائمة. */
     fun apply(ctx: android.content.Context, k: String) {
-        val names = mapOf(DEFAULT to "IconDefault", VIC11 to "IconVic11", CY19 to "IconCy19")
+        val names = mapOf(DEFAULT to "IconDefault", VIC11 to "IconVic11", CY19 to "IconCy19", XMAS to "IconXmas")
         val pm = ctx.packageManager
         fun cn(n: String) = android.content.ComponentName(ctx.packageName, "com.ayham.player.$n")
         runCatching {

@@ -1029,6 +1029,8 @@ fun SettingsTab(vm: AppViewModel) {
             Chip("VIC11", ThemeState.id == Themes.VIC11) { vm.changeTheme(Themes.VIC11) }
             Chip("CY19", ThemeState.id == Themes.CY19) { vm.changeTheme(Themes.CY19) }
             Chip(if (ar) "أحمر دموي" else "Blood Red", ThemeState.id == Themes.BLOOD) { vm.changeTheme(Themes.BLOOD) }
+            Chip(if (ar) "❄ ثلجي" else "❄ Snow", ThemeState.id == Themes.SNOW) { vm.changeTheme(Themes.SNOW) }
+            if (XmasSeason.active) Chip(if (vm.snowOn) (if (ar) "❄ الثلج المتساقط: شغّال" else "❄ Falling snow: on") else (if (ar) "❄ الثلج المتساقط: متوقف" else "❄ Falling snow: off"), vm.snowOn) { vm.toggleSnow() }
         }
         ThemeState.palette.tagline?.let { tl ->
             RText(tl, 20, C.gold, bold = true)
@@ -1059,7 +1061,7 @@ fun SettingsTab(vm: AppViewModel) {
 
         RText(if (ar) "أيقونة التطبيق" else "App icon", 22, C.primaryLight, bold = true)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            AppIcon.all.forEach { k ->
+            AppIcon.shown.forEach { k ->
                 val on = AppIcon.id == k
                 Focusable(shape = RoundedCornerShape(18.dp), focusScale = 1.08f, onClick = {
                     vm.changeAppIcon(ctx, k)

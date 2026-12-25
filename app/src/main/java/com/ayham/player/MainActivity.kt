@@ -37,6 +37,24 @@ class MainActivity : ComponentActivity() {
         else android.content.pm.ActivityInfo.SCREEN_ORIENTATION_FULL_USER
         // الثيم المحفوظ يُطبّق قبل أول رسم للواجهة
         com.ayham.player.ui.AppIcon.load(com.ayham.player.data.Store(this).appIcon)
+        run {
+            val st = com.ayham.player.data.Store(this)
+            if (com.ayham.player.ui.XmasSeason.active) {
+                if (!st.xmasApplied) {
+                    st.xmasPrevIcon = st.appIcon; st.xmasPrevTheme = st.appTheme
+                    com.ayham.player.ui.AppIcon.apply(this, com.ayham.player.ui.AppIcon.XMAS)
+                    st.appIcon = com.ayham.player.ui.AppIcon.XMAS; st.appTheme = com.ayham.player.ui.Themes.SNOW
+                    st.xmasApplied = true
+                }
+            } else if (st.xmasApplied || st.appIcon == com.ayham.player.ui.AppIcon.XMAS) {
+                // انتهت المناسبة: رجوع الأيقونة والثيم لما كانا قبلها
+                val prev = st.xmasPrevIcon.takeIf { it != com.ayham.player.ui.AppIcon.XMAS } ?: "default"
+                com.ayham.player.ui.AppIcon.apply(this, prev)
+                st.appIcon = prev
+                if (st.appTheme == com.ayham.player.ui.Themes.SNOW) st.appTheme = st.xmasPrevTheme
+                st.xmasApplied = false
+            }
+        }
         ThemeState.select(com.ayham.player.data.Store(this).appTheme)
         window.setBackgroundDrawable(android.graphics.drawable.ColorDrawable(ThemeState.palette.bg.toArgb()))
         com.ayham.player.ui.FrameRate.load(this); com.ayham.player.ui.FrameRate.apply(this, com.ayham.player.ui.FrameRate.ui)
@@ -154,6 +172,7 @@ private fun Ready(vm: AppViewModel) {
             }
             is Screen.Player -> PlayerScreen(vm, top.req) { vm.pop() }
         }
+        if (top !is Screen.Player && vm.snowOn && com.ayham.player.ui.XmasSeason.active) com.ayham.player.ui.SnowOverlay()
         if (vm.saverOn) com.ayham.player.ui.Screensaver(vm)
         if (top !is Screen.Player) com.ayham.player.ui.UpdateDialog(vm)
         if (top !is Screen.Player && (vm.updInfo == null || vm.updDismissed)) com.ayham.player.ui.NewsDialog(vm)

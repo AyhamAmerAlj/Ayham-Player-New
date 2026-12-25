@@ -17,6 +17,20 @@ class Store(private val ctx: Context) {
         get() = gsp.getString("app_icon", "default") ?: "default"
         set(v) { gsp.edit().putString("app_icon", v).apply() }
 
+    /** كرسمس 2026: هل طُبّقت الأيقونة والثيم تلقائيًا، وما كان قبلها لنرجعه بعد انتهاء المناسبة. */
+    var xmasApplied: Boolean
+        get() = gsp.getBoolean("xmas_applied", false)
+        set(v) { gsp.edit().putBoolean("xmas_applied", v).apply() }
+    var xmasPrevIcon: String
+        get() = gsp.getString("xmas_prev_icon", "default") ?: "default"
+        set(v) { gsp.edit().putString("xmas_prev_icon", v).apply() }
+    var xmasPrevTheme: String
+        get() = gsp.getString("xmas_prev_theme", "original") ?: "original"
+        set(v) { gsp.edit().putString("xmas_prev_theme", v).apply() }
+    var snowOn: Boolean
+        get() = gsp.getBoolean("snow_on", true)
+        set(v) { gsp.edit().putBoolean("snow_on", v).apply() }
+
     var activeId: String = "main"
         private set
 

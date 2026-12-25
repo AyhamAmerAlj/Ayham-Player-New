@@ -61,13 +61,16 @@ fun TvHome(
     val T_trend_movies = t("trend_movies")
     val T_trend_series = t("trend_series")
     val T_watch_later = t("watch_later")
-    val rows = remember(vm.recent, vm.favorites, vm.later, recMovies, recSeries, newMovies, newSeries, trendMovies, trendSeries, topMovies, topSeries, horrorMovies, horrorSeries) {
+    var xmas by remember { mutableStateOf<List<Item>>(emptyList()) }
+    LaunchedEffect(vm.dataVersion) { if (XmasSeason.active) xmas = vm.xmasItems() }
+    val rows = remember(xmas, vm.recent, vm.favorites, vm.later, recMovies, recSeries, newMovies, newSeries, trendMovies, trendSeries, topMovies, topSeries, horrorMovies, horrorSeries) {
         val l = ArrayList<HomeRow>()
         fun add(k: String, label: String, items: List<Item>, style: RowStyle = RowStyle.PORTRAIT, min: Int = 1) {
             val d = items.filter { it.kind != Kind.LIVE }.distinctBy { it.key }
             if (d.size >= min) l.add(HomeRow(k, label, d, style))
         }
         val top = (topMovies.take(5) + topSeries.take(5)).sortedByDescending { it.rating.toFloatOrNull() ?: 0f }
+        add("xmas", if (vm.lang == "ar") "🎄 أجواء الكرسمس" else "🎄 Christmas picks", xmas, min = 3)
         add("top10", if (vm.lang == "ar") "أفضل 10 اليوم" else "Top 10 today", top, RowStyle.RANK, 5)
         add("tm", T_trend_movies, trendMovies, min = 3)
         add("ts", T_trend_series, trendSeries, min = 3)
@@ -113,6 +116,7 @@ fun TvHome(
 
     Box(Modifier.fillMaxSize()) {
         CinemaBackdrop(details?.backdrop.orEmpty().ifEmpty { item.image })
+        XmasBanner(vm.lang == "ar", Modifier.align(Alignment.TopStart).padding(top = if (small) 66.dp else 72.dp, start = 44.dp))
         if (ThemeState.id == Themes.BARCELONA || vm.matchCard) {
             Box(Modifier.align(Alignment.TopEnd).padding(top = if (small) 80.dp else 96.dp, end = 44.dp)) { NextMatchCard(vm, small) }
         }

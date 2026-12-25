@@ -227,6 +227,17 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     var saverMin by mutableStateOf(store.saverMin)
     fun changeSaverMin(v: Int) { saverMin = v; store.saverMin = v }
     var saverOn by mutableStateOf(false)
+    var snowOn by mutableStateOf(store.snowOn)
+    fun toggleSnow() { snowOn = !snowOn; store.snowOn = snowOn }
+
+    /** أعمال بأجواء الكرسمس: بحث بكلمات مفتاحية في الأفلام والمسلسلات، الأعلى تقييمًا أولًا. */
+    suspend fun xmasItems(): List<Item> {
+        val words = listOf("christmas", "xmas", "santa", "noel", "grinch", "home alone", "polar express", "الكريسماس", "الكرسمس", "عيد الميلاد")
+        val all = ArrayList<Item>()
+        for (w in words) for (k in listOf(Kind.MOVIE, Kind.SERIES)) all += runCatching { searchKind(k, w, 20) }.getOrDefault(emptyList())
+        return all.distinctBy { it.key }.filter { it.image.isNotBlank() }
+            .sortedByDescending { it.rating.toFloatOrNull() ?: 0f }.take(30)
+    }
     @Volatile var lastActive = android.os.SystemClock.uptimeMillis()
     /** أي لمسة أو ضغطة زر: تصفّر عدّاد الخمول، وتُرجع true لو كانت شاشة التوقف ظاهرة (فتُغلق وتُبلع الضغطة). */
     fun userActive(): Boolean {

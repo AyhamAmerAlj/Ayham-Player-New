@@ -2,8 +2,9 @@ package com.ayham.player.data
 
 /** ما الجديد في التحديث: يُحدَّث النص مع كل إصدار. يظهر مرة واحدة لكل إصدار ويمكن إغلاقه. */
 object WhatsNew {
-    const val id = "299"
+    const val id = "300"
     val ar = listOf(
+        "🎄 تحديث الكرسمس (حتى 1/1): ثلج متساقط واقعي، ثيم «ثلجي»، أيقونة كرسمس تلقائية، صف «أجواء الكرسمس»، وعدّ تنازلي لرأس السنة. كل شيء يعود تلقائيًا بعد انتهاء المناسبة",
         "🎞 قوائم جديدة بالكامل: البوستر ينفتح جانبيًا عند التركيز ويكشف اسم العمل وتقييمه، وترتيب أقسام جديد وألوان سينمائية",
         "⚡ تقليب أخف وأسلم: الخلفية والتفاصيل تتحدث بعد توقف التقليب بلحظة",
         "حذف «تابع المشاهدة» من الرئيسية",
@@ -74,6 +75,7 @@ object WhatsNew {
         "تقييمات متعددة وبحث ذكي بالجملة ووصف القصة",
     )
     val en = listOf(
+        "🎄 Christmas update (until Jan 1): realistic falling snow, a Snow theme, an automatic Christmas icon, a Christmas picks row and a New Year countdown. Everything reverts automatically afterwards",
         "🎞 Brand-new lists: the poster expands sideways on focus to reveal title and rating, with a new row order and cinematic colors",
         "⚡ Lighter, smoother browsing: backdrop and details update a moment after you stop scrolling",
         "Removed \"Continue watching\" from home",
