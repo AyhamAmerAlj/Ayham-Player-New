@@ -2,8 +2,11 @@ package com.ayham.player.data
 
 /** ما الجديد في التحديث: يُحدَّث النص مع كل إصدار. يظهر مرة واحدة لكل إصدار ويمكن إغلاقه. */
 object WhatsNew {
-    const val id = "300"
+    const val id = "310"
     val ar = listOf(
+        "📺 واجهة جديدة للتلفاز (الرئيسية والأفلام والمسلسلات): بانر كبير يتبدل تلقائيًا، وبطاقات أفقية بصور عريضة وشعارات العناوين، وصف «أفضل 10» و«متابعة المشاهدة» بالوقت المتبقي، وتمرير سلس",
+        "☰ قائمة جانبية زجاجية: الملف الشخصي والتنقل بين الأقسام (زر القائمة أعلى الصفحة أو زر MENU بالريموت)",
+        "▶️ مشغّل الأفلام والمسلسلات بتصميم جديد: شعار العمل وسطر الحلقة بالأعلى، وأزرار زجاجية (تشغيل، الحلقات، الصوت والترجمة، السرعة، الحلقة التالية)",
         "🎄 تحديث الكرسمس (حتى 1/1): ثلج متساقط واقعي، ثيم «ثلجي»، أيقونة كرسمس تلقائية، صف «أجواء الكرسمس»، وعدّ تنازلي لرأس السنة. كل شيء يعود تلقائيًا بعد انتهاء المناسبة",
         "🎞 قوائم جديدة بالكامل: البوستر ينفتح جانبيًا عند التركيز ويكشف اسم العمل وتقييمه، وترتيب أقسام جديد وألوان سينمائية",
         "⚡ تقليب أخف وأسلم: الخلفية والتفاصيل تتحدث بعد توقف التقليب بلحظة",
@@ -75,6 +78,9 @@ object WhatsNew {
         "تقييمات متعددة وبحث ذكي بالجملة ووصف القصة",
     )
     val en = listOf(
+        "📺 New TV interface (Home, Movies, Series): a large auto-rotating hero, wide landscape cards with title logos, Top 10 and Continue Watching rows with time left, and smoother scrolling",
+        "☰ Glass side menu: profile and section navigation (menu button at the top or the MENU key on the remote)",
+        "▶️ New movie and series player: title logo and episode line on top, glass buttons (Play, Episodes, Audio & subtitles, Speed, Next episode)",
         "🎄 Christmas update (until Jan 1): realistic falling snow, a Snow theme, an automatic Christmas icon, a Christmas picks row and a New Year countdown. Everything reverts automatically afterwards",
         "🎞 Brand-new lists: the poster expands sideways on focus to reveal title and rating, with a new row order and cinematic colors",
         "⚡ Lighter, smoother browsing: backdrop and details update a moment after you stop scrolling",
