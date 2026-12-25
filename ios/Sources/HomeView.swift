@@ -15,7 +15,6 @@ struct HomeView: View {
                     else if !store.loading.isEmpty { ProgressView("جارٍ تحميل المحتوى…").tint(.white).frame(maxWidth: .infinity).padding(.top, 80) }
 
                     if XmasSeason.active {
-                        XmasBanner().frame(maxWidth: .infinity)
                         if xmas.count >= 3 { PosterRow(title: "🎄 أجواء الكرسمس", items: xmas) }
                     }
                     PosterRow(title: "تابع المشاهدة", items: store.recent)

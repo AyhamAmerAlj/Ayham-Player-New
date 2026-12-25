@@ -26,12 +26,25 @@ enum XmasSeason {
                 ud.set(themeID, forKey: "xmas_prev_theme")
                 themeID = "snow"
                 ud.set(true, forKey: "xmas_applied")
-                UIApplication.shared.setAlternateIconName("Xmas") { _ in }
             }
         } else if applied {
             if themeID == "snow" { themeID = ud.string(forKey: "xmas_prev_theme") ?? "original" }
             ud.set(false, forKey: "xmas_applied")
-            UIApplication.shared.setAlternateIconName(nil) { _ in }
+        }
+    }
+
+    /// الأيقونة: تُطبَّق بعد استقرار التطبيق مع إعادة المحاولة، وتُرجَع للأصلية بعد انتهاء المناسبة.
+    @MainActor static func syncIcon(retries: Int = 3, completion: ((String?) -> Void)? = nil) {
+        let app = UIApplication.shared
+        let want: String? = (active && (UserDefaults.standard.object(forKey: "xmas_icon_pref") as? Bool ?? true)) ? "Xmas" : nil
+        if app.alternateIconName == want { completion?(nil); return }
+        guard app.supportsAlternateIcons else { completion?("الجهاز أو أداة التوقيع لا تدعم تغيير الأيقونة"); return }
+        app.setAlternateIconName(want) { err in
+            if let err = err {
+                if retries > 0 {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 2) { syncIcon(retries: retries - 1, completion: completion) }
+                } else { completion?(err.localizedDescription) }
+            } else { completion?(nil) }
         }
     }
 }

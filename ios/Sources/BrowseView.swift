@@ -181,6 +181,8 @@ struct MoreView: View {
     @EnvironmentObject var updater: Updater
     @AppStorage("theme") private var themeID = "original"
     @AppStorage("snow") private var snowOn = true
+    @AppStorage("xmas_icon_pref") private var xmasIcon = true
+    @State private var iconMsg = ""
     @AppStorage("uiSound") private var soundOn = true
     @AppStorage("uiSoundPack") private var pack = 0
     @State private var confirmOut = false
@@ -220,7 +222,12 @@ struct MoreView: View {
                 }.listRowBackground(Color.white.opacity(0.06))
 
                 if XmasSeason.active {
-                    Section("الكرسمس") { Toggle("❄ الثلج المتساقط", isOn: $snowOn).tint(.accent2) }.listRowBackground(Color.white.opacity(0.06))
+                    Section("الكرسمس") {
+                        Toggle("❄ الثلج المتساقط", isOn: $snowOn).tint(.accent2)
+                        Toggle("🎅 أيقونة الكرسمس", isOn: $xmasIcon).tint(.accent2)
+                            .onChange(of: xmasIcon) { _ in XmasSeason.syncIcon { e in iconMsg = e ?? "" } }
+                        if !iconMsg.isEmpty { Text(iconMsg).font(.system(size: 12)).foregroundColor(.dim) }
+                    }.listRowBackground(Color.white.opacity(0.06))
                 }
 
                 Section("الصوت") {

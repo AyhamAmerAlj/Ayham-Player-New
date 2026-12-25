@@ -52,6 +52,7 @@ struct RootView: View {
             }
         }
         .onAppear { XmasSeason.sync(themeID: &themeID) }
+        .task { try? await Task.sleep(nanoseconds: 1_500_000_000); XmasSeason.syncIcon() }
         .fullScreenCover(item: $store.playRequest) { req in
             PlayerScreen(req: req).environmentObject(store)
         }
@@ -69,5 +70,8 @@ struct MainTabs: View {
             NavigationStack { SearchTab() }.tag(4).tabItem { Label("بحث", systemImage: "magnifyingglass") }
         }
         .onChange(of: tab) { _ in Sound.shared.move() }
+        .overlay(alignment: .bottom) {
+            if XmasSeason.active { XmasBanner().padding(.bottom, 52).allowsHitTesting(false) }
+        }
     }
 }
