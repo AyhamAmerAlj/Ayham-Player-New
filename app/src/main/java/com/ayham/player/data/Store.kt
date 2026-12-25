@@ -31,6 +31,9 @@ class Store(private val ctx: Context) {
         get() = gsp.getBoolean("snow_on", true)
         set(v) { gsp.edit().putBoolean("snow_on", v).apply() }
 
+    fun artGet(key: String): String? = sp.getString("art_" + key, null)
+    fun artPut(key: String, v: String) { sp.edit().putString("art_" + key, v).apply() }
+
     var activeId: String = "main"
         private set
 

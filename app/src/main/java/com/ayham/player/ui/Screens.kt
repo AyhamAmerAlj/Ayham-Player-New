@@ -79,6 +79,15 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.withStyle
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material3.Icon
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.focus.focusProperties
 import com.ayham.player.AppViewModel
 import com.ayham.player.LoadState
 import com.ayham.player.R
@@ -387,15 +396,47 @@ fun MainScreen(vm: AppViewModel) {
             } else false
         }
         val bg = Brush.verticalGradient(listOf(Color.Black, tc(0xFF06020D)))
-        if (full) {
-            Box(Modifier.fillMaxSize().background(bg)) { content(Modifier.fillMaxSize().then(throttle)); StripeBar(Modifier.align(Alignment.TopCenter)) }
-        } else {
-            Box(Modifier.fillMaxSize().background(bg)) {
-                content(Modifier.fillMaxSize().then(if (vm.tab == 0) Modifier else Modifier.padding(top = 88.dp)).then(throttle))
-                CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
-                    Box(Modifier.align(Alignment.TopCenter)) { TvTopNav(vm, sideReq) }
+        if (Perf.on) {
+            if (full) {
+                Box(Modifier.fillMaxSize().background(bg)) { content(Modifier.fillMaxSize().then(throttle)); StripeBar(Modifier.align(Alignment.TopCenter)) }
+            } else {
+                Box(Modifier.fillMaxSize().background(bg)) {
+                    content(Modifier.fillMaxSize().then(if (vm.tab == 0) Modifier else Modifier.padding(top = 88.dp)).then(throttle))
+                    CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+                        Box(Modifier.align(Alignment.TopCenter)) { TvTopNav(vm, sideReq) }
+                    }
+                    StripeBar(Modifier.align(Alignment.TopCenter))
                 }
-                StripeBar(Modifier.align(Alignment.TopCenter))
+            }
+        } else {
+            // الواجهة الجديدة: قائمة جانبية زجاجية بدل الشريط العلوي
+            var drawer by remember { mutableStateOf(false) }
+            val fm = androidx.compose.ui.platform.LocalFocusManager.current
+            val scope = androidx.compose.runtime.rememberCoroutineScope()
+            val close: () -> Unit = {
+                drawer = false
+                scope.launch { delay(90); runCatching { fm.moveFocus(androidx.compose.ui.focus.FocusDirection.Enter) } }
+            }
+            androidx.activity.compose.BackHandler(enabled = drawer) { close() }
+            val feed = vm.tab == 0 || vm.tab == 2 || vm.tab == 3
+            CompositionLocalProvider(LocalOpenDrawer provides { drawer = true }) {
+                Box(
+                    Modifier.fillMaxSize().background(Color.Black).onPreviewKeyEvent { ev ->
+                        if (ev.type == androidx.compose.ui.input.key.KeyEventType.KeyDown && ev.nativeKeyEvent.keyCode == android.view.KeyEvent.KEYCODE_MENU && !drawer) { drawer = true; true } else false
+                    },
+                ) {
+                    Box(Modifier.fillMaxSize().then(if (drawer) Modifier.focusProperties { canFocus = false } else Modifier)) {
+                        content(Modifier.fillMaxSize().then(if (feed) Modifier else Modifier.padding(top = 64.dp)).then(throttle))
+                    }
+                    if (!feed) {
+                        Focusable(Modifier.align(Alignment.TopStart).padding(top = 14.dp, start = 22.dp), RoundedCornerShape(50), 1.08f, chrome = false, onClick = { drawer = true }) { f ->
+                            Box(Modifier.size(44.dp).clip(RoundedCornerShape(50)).feedGlass(RoundedCornerShape(50), f), contentAlignment = Alignment.Center) {
+                                Icon(Icons.Filled.Menu, null, tint = Color.White, modifier = Modifier.size(24.dp))
+                            }
+                        }
+                    }
+                    if (drawer) SideDrawer(vm, close)
+                }
             }
         }
     }
@@ -705,7 +746,7 @@ fun BrowseTab(vm: AppViewModel, kind: Kind) {
         return
     }
     // التلفاز: نفس أسلوب الرئيسية (خلفية كبيرة تتبع التركيز)
-    if (!isCompact()) { if (Perf.on) TvBrowseClassic(vm, kind) else TvBrowse(vm, kind); return }
+    if (!isCompact()) { if (Perf.on) TvBrowseClassic(vm, kind) else FeedBrowse(vm, kind); return }
     val cats = vm.categories[kind].orEmpty()
     var sel by rememberSaveable(kind.name) { mutableStateOf<String?>(null) }
     var q by rememberSaveable(kind.name + "_q") { mutableStateOf("") }

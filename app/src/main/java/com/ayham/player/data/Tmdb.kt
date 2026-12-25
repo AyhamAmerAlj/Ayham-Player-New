@@ -44,4 +44,33 @@ object Tmdb {
             TmdbTitle(title, orig, date.take(4).toIntOrNull() ?: 0)
         }
     }.getOrDefault(emptyList())
+
+    /** صورة عريضة (backdrop) وشعار العنوان من TMDB لعرض بطاقات أفقية. نتيجة فارغة = غير متوفر. */
+    fun art(title: String, year: Int, tv: Boolean): TmdbArt? {
+        if (!enabled || title.isBlank()) return null
+        fun get(url: String): com.google.gson.JsonObject? = try {
+            client.newCall(Request.Builder().url(url).build()).execute().use { r ->
+                if (!r.isSuccessful) null else JsonParser.parseString(r.body?.string().orEmpty()).asJsonObject
+            }
+        } catch (e: Exception) { null }
+        val kind = if (tv) "tv" else "movie"
+        val q = java.net.URLEncoder.encode(title, "UTF-8")
+        val yp = if (year > 0) (if (tv) "&first_air_date_year=$year" else "&year=$year") else ""
+        val key = BuildConfig.TMDB_KEY
+        val res = get("https://api.themoviedb.org/3/search/$kind?query=$q$yp&language=en-US&api_key=$key")?.getAsJsonArray("results")
+        val first = res?.map { it.asJsonObject }?.firstOrNull { o -> o.get("backdrop_path")?.takeIf { !it.isJsonNull } != null } ?: return TmdbArt("", "")
+        val id = first.get("id").asInt
+        val back = first.get("backdrop_path").asString
+        val det = get("https://api.themoviedb.org/3/$kind/$id?append_to_response=images&include_image_language=ar,en,null&language=en-US&api_key=$key")
+        val logos = det?.getAsJsonObject("images")?.getAsJsonArray("logos")?.map { it.asJsonObject }.orEmpty()
+        fun lang(o: com.google.gson.JsonObject) = o.get("iso_639_1")?.takeIf { !it.isJsonNull }?.asString
+        val logo = (logos.firstOrNull { lang(it) == "ar" } ?: logos.firstOrNull { lang(it) == "en" } ?: logos.firstOrNull())
+            ?.get("file_path")?.asString.orEmpty()
+        return TmdbArt(
+            "https://image.tmdb.org/t/p/w780$back",
+            if (logo.isNotEmpty()) "https://image.tmdb.org/t/p/w300$logo" else "",
+        )
+    }
 }
+
+data class TmdbArt(val backdrop: String, val logo: String)

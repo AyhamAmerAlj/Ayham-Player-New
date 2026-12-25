@@ -1164,6 +1164,39 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
         return d
     }
 
+    private val artCache = java.util.concurrent.ConcurrentHashMap<String, com.ayham.player.data.TmdbArt>()
+    private val artGate = kotlinx.coroutines.sync.Semaphore(3)
+
+    /** صورة عريضة + شعار للبطاقات الأفقية: من TMDB (مخزّنة على القرص)، وإلا من تفاصيل المزوّد. */
+    suspend fun art(item: Item): com.ayham.player.data.TmdbArt? {
+        if (item.kind == Kind.LIVE) return null
+        artCache[item.key]?.let { return it.takeIf { a -> a.backdrop.isNotEmpty() } }
+        store.artGet(item.key)?.let { s ->
+            val p = s.split("\u0001")
+            val a = com.ayham.player.data.TmdbArt(p.getOrElse(0) { "" }, p.getOrElse(1) { "" })
+            artCache[item.key] = a
+            return a.takeIf { it.backdrop.isNotEmpty() }
+        }
+        return artGate.withPermit {
+            withContext(Dispatchers.IO) {
+                var a: com.ayham.player.data.TmdbArt? = null
+                val nm = item.name
+                    .replace(Regex("^[\\p{L}0-9 _\\-]{1,14}:\\s*"), "")
+                    .replace(Regex("\\(.*?\\)|\\[.*?\\]"), " ")
+                    .replace(Regex("\\s+"), " ").trim()
+                val yr = Regex("(19|20)\\d{2}").find(item.name)?.value?.toIntOrNull() ?: 0
+                a = runCatching { com.ayham.player.data.Tmdb.art(nm, yr, item.kind == Kind.SERIES) }.getOrNull()
+                if (a == null || a.backdrop.isEmpty()) {
+                    val d = runCatching { if (item.kind == Kind.SERIES) seriesInfo(item).details else movieDetails(item) }.getOrNull()
+                    a = com.ayham.player.data.TmdbArt(d?.backdrop.orEmpty(), a?.logo.orEmpty())
+                }
+                artCache[item.key] = a!!
+                store.artPut(item.key, a.backdrop + "\u0001" + a.logo)
+                a.takeIf { it.backdrop.isNotEmpty() }
+            }
+        }
+    }
+
     suspend fun seriesInfo(item: Item): SeriesInfo {
         seriesCache[item.key]?.let { return it }
         val d = runCatching { api?.seriesInfo(item.id) }.getOrNull() ?: SeriesInfo(Details(), emptyMap())
