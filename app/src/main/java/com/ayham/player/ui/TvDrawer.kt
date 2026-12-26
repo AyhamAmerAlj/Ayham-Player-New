@@ -86,12 +86,12 @@ fun SideDrawer(vm: AppViewModel, onClose: () -> Unit) {
             val shape = RoundedCornerShape(28.dp)
             Column(
                 Modifier.padding(16.dp).width(300.dp).fillMaxHeight().clip(shape)
-                    .background(Brush.verticalGradient(listOf(Color(0xF21C1E27), Color(0xF20E1016))))
+                    .background(Brush.verticalGradient(listOf(C.bg2.copy(alpha = 0.97f), C.bg.copy(alpha = 0.97f))))
                     .border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.3f), Color.White.copy(alpha = 0.05f))), shape)
                     .padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                RText("Ayham Player", 20, C.accent, bold = true, maxLines = 1, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
+                RText("Ayham Player", 20, C.primaryLight, bold = true, maxLines = 1, modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp))
                 Focusable(Modifier.fillMaxWidth(), RoundedCornerShape(16.dp), 1.02f, chrome = false, onClick = { vm.openSwitch(); onClose() }) { f ->
                     Row(
                         Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).feedGlass(RoundedCornerShape(16.dp), f).padding(10.dp),

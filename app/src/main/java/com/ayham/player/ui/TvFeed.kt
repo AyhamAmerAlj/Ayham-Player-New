@@ -88,9 +88,9 @@ fun Modifier.feedGlass(shape: androidx.compose.ui.graphics.Shape, focused: Boole
 /** تمرير عمودي بنمط المنصات: الصف المُركَّز يثبت عند ~40% من ارتفاع الشاشة بحركة ناعمة. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun rememberVerticalPivot(frac: Float): BringIntoViewSpec = remember(frac) {
+fun rememberVerticalPivot(frac: Float): BringIntoViewSpec = remember(frac) {
     object : BringIntoViewSpec {
-        override val scrollAnimationSpec: androidx.compose.animation.core.AnimationSpec<Float> = tween(300, easing = FastOutSlowInEasing)
+        override val scrollAnimationSpec: androidx.compose.animation.core.AnimationSpec<Float> = tween(150, easing = FastOutSlowInEasing)
         override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
             val target = containerSize * frac
             return if (size > containerSize * 0.18f) {
@@ -108,7 +108,7 @@ fun FeedScreen(vm: AppViewModel, heroItems: List<Item>, rows: List<FeedRowDef>) 
     val state = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val vspec = rememberVerticalPivot(0.40f)
-    Box(Modifier.fillMaxSize().background(Color.Black)) {
+    Box(Modifier.fillMaxSize().background(C.bg)) {
         CompositionLocalProvider(LocalBringIntoViewSpec provides vspec) {
             LazyColumn(state = state, modifier = Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 80.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 item(key = "hero") {
@@ -144,7 +144,7 @@ private fun FeedHero(vm: AppViewModel, items: List<Item>, active: Boolean, onFoc
         }
         val side = listOf(Color.Black.copy(alpha = 0.88f), Color.Black.copy(alpha = 0.5f), Color.Transparent)
         Box(Modifier.fillMaxSize().background(Brush.horizontalGradient(if (rtl) side.reversed() else side)))
-        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.55f to Color.Transparent, 1f to Color.Black)))
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Transparent, 0.55f to Color.Transparent, 1f to C.bg)))
 
         Column(
             Modifier.align(Alignment.BottomStart).padding(start = 44.dp, bottom = 34.dp).fillMaxWidth(0.5f),
@@ -204,7 +204,7 @@ private fun FeedRow(vm: AppViewModel, def: FeedRowDef) {
     val cardW = (sW * 0.215f).dp
     val hspec = rememberPivotSpec(44.dp)
     Column {
-        RText(def.title, 20, Color.White, bold = true, maxLines = 1, modifier = Modifier.padding(start = 44.dp, end = 44.dp, top = 10.dp, bottom = 8.dp))
+        RText(def.title, 20, C.text, bold = true, maxLines = 1, modifier = Modifier.padding(start = 44.dp, end = 44.dp, top = 10.dp, bottom = 8.dp))
         CompositionLocalProvider(LocalBringIntoViewSpec provides hspec) {
             LazyRow(
                 Modifier.fillMaxWidth(),
@@ -226,13 +226,13 @@ private fun remainText(vm: AppViewModel, key: String, ar: Boolean): String? {
 }
 
 @Composable
-private fun LandCard(vm: AppViewModel, item: Item, w: Dp, remain: Boolean, onClick: () -> Unit) {
+fun LandCard(vm: AppViewModel, item: Item, w: Dp, remain: Boolean, onClick: () -> Unit) {
     val shape = RoundedCornerShape(10.dp)
     val art by produceState<TmdbArt?>(null, item.key) { value = vm.art(item) }
     val prog = LocalProgress.current(item.key)
     Column(Modifier.width(w)) {
         Focusable(Modifier.fillMaxWidth().aspectRatio(16f / 9f), shape, 1.06f, chrome = false, onClick = onClick) { f ->
-            Box(Modifier.fillMaxSize().clip(shape).background(tc(0xFF1A1A1A)).then(if (f) Modifier.border(3.dp, Color.White, shape) else Modifier)) {
+            Box(Modifier.fillMaxSize().clip(shape).background(tc(0xFF1A1A1A)).then(if (f) Modifier.border(3.dp, C.accent, shape) else Modifier)) {
                 val a = art
                 if (a != null && a.backdrop.isNotEmpty()) {
                     Img(a.backdrop, Modifier.fillMaxSize(), w = 480, h = 270)

@@ -170,7 +170,7 @@ fun Focusable(
     val longFired = remember { booleanArrayOf(false) }
     val sc by animateFloatAsState(
         if (focused) (if (Perf.on) minOf(focusScale, 1.04f) else focusScale) else 1f,
-        if (Perf.on) androidx.compose.animation.core.tween(90) else spring(dampingRatio = 0.72f, stiffness = 420f), label = "sc",
+        if (Perf.on) androidx.compose.animation.core.tween(90) else spring(dampingRatio = 0.8f, stiffness = 1100f), label = "sc",
     )
     Box(
         modifier = modifier

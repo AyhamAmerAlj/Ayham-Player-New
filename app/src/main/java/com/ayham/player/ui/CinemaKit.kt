@@ -260,7 +260,7 @@ fun rememberPivotSpec(pad: Dp): androidx.compose.foundation.gestures.BringIntoVi
     return remember(px) {
         object : androidx.compose.foundation.gestures.BringIntoViewSpec {
             override val scrollAnimationSpec: androidx.compose.animation.core.AnimationSpec<Float> =
-                tween(durationMillis = 300, easing = androidx.compose.animation.core.FastOutSlowInEasing)
+                tween(durationMillis = 140, easing = androidx.compose.animation.core.FastOutSlowInEasing)
             override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
                 val end = offset + size
                 return if (offset >= px && end <= containerSize) 0f else offset - px

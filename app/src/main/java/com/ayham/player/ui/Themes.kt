@@ -50,6 +50,57 @@ object Themes {
     const val CY19 = "cy19"
     const val BLOOD = "blood"
     const val SNOW = "snow"
+    const val AURORA = "aurora"
+    const val SUNSET = "sunset"
+    const val OCEAN = "ocean"
+    const val GOLD = "gold"
+
+    /** يحوّل كل ألوان الكود البنفسجية/الوردية إلى لون الثيم (يحافظ على السطوع والتشبّع)، فتتغير الشاشات كلها جذريًا. */
+    private fun hueMap(hue: Float, satMul: Float = 1f, neutralBelow: Float = 0f): (Long) -> Long = { argb ->
+        val hsv = FloatArray(3)
+        android.graphics.Color.RGBToHSV(((argb shr 16) and 0xFF).toInt(), ((argb shr 8) and 0xFF).toInt(), (argb and 0xFF).toInt(), hsv)
+        if (hsv[1] < 0.12f || hsv[0] < 235f || hsv[0] > 335f) argb
+        else {
+            val h = (hue + (hsv[0] - 268f) * 0.4f + 360f) % 360f
+            val s = if (hsv[2] < neutralBelow) hsv[1] * 0.12f else (hsv[1] * satMul).coerceIn(0f, 1f)
+            val rgb = android.graphics.Color.HSVToColor(floatArrayOf(h, s, hsv[2])) and 0xFFFFFF
+            (argb and 0xFF000000L) or rgb.toLong()
+        }
+    }
+
+    val aurora = Palette(
+        id = AURORA,
+        bg = Color(0xFF04120F), bg2 = Color(0xFF0A1F1A), surface = Color(0xFF10302A), surfaceHi = Color(0xFF18453D),
+        primary = Color(0xFF14B8A6), primaryLight = Color(0xFF99F6E4), accent = Color(0xFF2DD4BF),
+        text = Color(0xFFEFFFFB), textDim = Color(0xFF9CC8BF), danger = Color(0xFFFF6B8B), ok = Color(0xFF5EEAD4),
+        stripe = listOf(Color(0xFF0F766E), Color(0xFF34D399)), glow = Color(0xFF14B8A6),
+        recolor = hueMap(168f),
+    )
+    val sunset = Palette(
+        id = SUNSET,
+        bg = Color(0xFF140806), bg2 = Color(0xFF220E09), surface = Color(0xFF34150C), surfaceHi = Color(0xFF4D1F12),
+        primary = Color(0xFFF97316), primaryLight = Color(0xFFFFB27A), accent = Color(0xFFFF5A5F),
+        text = Color(0xFFFFF6F0), textDim = Color(0xFFCDA899), danger = Color(0xFFFF6B8B), ok = Color(0xFF5EEAD4),
+        stripe = listOf(Color(0xFFF97316), Color(0xFFE11D74)), glow = Color(0xFFF97316), gold = Color(0xFFFFC94A),
+        recolor = hueMap(20f),
+    )
+    val ocean = Palette(
+        id = OCEAN,
+        bg = Color(0xFF040C1A), bg2 = Color(0xFF0A1830), surface = Color(0xFF10264A), surfaceHi = Color(0xFF193766),
+        primary = Color(0xFF2563EB), primaryLight = Color(0xFF93C5FD), accent = Color(0xFF22D3EE),
+        text = Color(0xFFF0F7FF), textDim = Color(0xFF9DB5D6), danger = Color(0xFFFF6B8B), ok = Color(0xFF5EEAD4),
+        stripe = listOf(Color(0xFF1D4ED8), Color(0xFF22D3EE)), glow = Color(0xFF2563EB),
+        recolor = hueMap(214f),
+    )
+    /** أسود AMOLED تام مع ذهبي: خلفيات محايدة وتمييز ذهبي. */
+    val gold = Palette(
+        id = GOLD,
+        bg = Color(0xFF000000), bg2 = Color(0xFF0B0B0B), surface = Color(0xFF151515), surfaceHi = Color(0xFF242424),
+        primary = Color(0xFFD4A537), primaryLight = Color(0xFFF3D27A), accent = Color(0xFFFFC94A),
+        text = Color(0xFFFFF8E7), textDim = Color(0xFFB5A98A), danger = Color(0xFFFF6B8B), ok = Color(0xFF5EEAD4),
+        stripe = listOf(Color(0xFFB8860B), Color(0xFFFFD369)), gold = Color(0xFFFFC94A), glow = Color(0xFFD4A537),
+        recolor = hueMap(43f, 0.95f, 0.45f),
+    )
 
     val original = Palette(
         id = ORIGINAL,
@@ -285,7 +336,7 @@ object Themes {
         glow = Color(0xFF3FA9F5),
     )
 
-    val all: List<Palette> = listOf(original, barcelona, dark, light, ayham, royal, vic11, cy19, blood, snow)
+    val all: List<Palette> = listOf(original, barcelona, dark, light, ayham, royal, vic11, cy19, blood, snow, aurora, sunset, ocean, gold)
 
     fun byId(id: String): Palette = all.firstOrNull { it.id == id } ?: original
 }

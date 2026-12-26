@@ -2,8 +2,11 @@ package com.ayham.player.data
 
 /** ما الجديد في التحديث: يُحدَّث النص مع كل إصدار. يظهر مرة واحدة لكل إصدار ويمكن إغلاقه. */
 object WhatsNew {
-    const val id = "310"
+    const val id = "311"
     val ar = listOf(
+        "🔎 بحث جديد للتلفاز: لوحة مفاتيح مدمجة بالجانب بدون نافذة، ونتائج بشبكة بطاقات عريضة، واقتراحات تحت المفاتيح",
+        "⚡ تنقل مباشر وفوري بين البوسترات وللأعلى والأسفل: حركات أسرع بكثير بدون تأخير",
+        "🎨 4 ثيمات جديدة تغيّر التطبيق بالكامل: أورورا، غروب، محيط، وذهب منتصف الليل (أسود AMOLED). والواجهة الجديدة تتلوّن بالثيم المختار",
         "📺 واجهة جديدة للتلفاز (الرئيسية والأفلام والمسلسلات): بانر كبير يتبدل تلقائيًا، وبطاقات أفقية بصور عريضة وشعارات العناوين، وصف «أفضل 10» و«متابعة المشاهدة» بالوقت المتبقي، وتمرير سلس",
         "☰ قائمة جانبية زجاجية: الملف الشخصي والتنقل بين الأقسام (زر القائمة أعلى الصفحة أو زر MENU بالريموت)",
         "▶️ مشغّل الأفلام والمسلسلات بتصميم جديد: شعار العمل وسطر الحلقة بالأعلى، وأزرار زجاجية (تشغيل، الحلقات، الصوت والترجمة، السرعة، الحلقة التالية)",
@@ -78,6 +81,9 @@ object WhatsNew {
         "تقييمات متعددة وبحث ذكي بالجملة ووصف القصة",
     )
     val en = listOf(
+        "🔎 New TV search: built-in side keyboard (no popup), a grid of wide result cards, and suggestions under the keys",
+        "⚡ Instant navigation between posters and up/down: much faster movement with no delay",
+        "🎨 4 new themes that recolor the whole app: Aurora, Sunset, Ocean and Midnight Gold (AMOLED black). The new interface follows the selected theme",
         "📺 New TV interface (Home, Movies, Series): a large auto-rotating hero, wide landscape cards with title logos, Top 10 and Continue Watching rows with time left, and smoother scrolling",
         "☰ Glass side menu: profile and section navigation (menu button at the top or the MENU key on the remote)",
         "▶️ New movie and series player: title logo and episode line on top, glass buttons (Play, Episodes, Audio & subtitles, Speed, Next episode)",

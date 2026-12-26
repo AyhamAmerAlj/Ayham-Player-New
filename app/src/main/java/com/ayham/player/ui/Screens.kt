@@ -393,7 +393,7 @@ fun MainScreen(vm: AppViewModel) {
                 code == android.view.KeyEvent.KEYCODE_DPAD_LEFT || code == android.view.KeyEvent.KEYCODE_DPAD_RIGHT
             if (dpad && ev.type == androidx.compose.ui.input.key.KeyEventType.KeyDown && ev.nativeKeyEvent.repeatCount > 0) {
                 val now = android.os.SystemClock.uptimeMillis()
-                if (now - lastKey[0] < 130) true else { lastKey[0] = now; false }
+                if (now - lastKey[0] < 70) true else { lastKey[0] = now; false }
             } else false
         }
         val bg = Brush.verticalGradient(listOf(Color.Black, tc(0xFF06020D)))
@@ -860,6 +860,7 @@ fun BrowseTab(vm: AppViewModel, kind: Kind) {
 // ============================ Search ============================
 @Composable
 fun SearchTab(vm: AppViewModel) {
+    if (!isCompact() && !Perf.on) { TvSearch(vm); return }
     val ar = vm.lang == "ar"
     var q by rememberSaveable { mutableStateOf("") }
     var res by remember { mutableStateOf(Triple(emptyList<Item>(), emptyList<Item>(), emptyList<Item>())) }
@@ -1072,6 +1073,10 @@ fun SettingsTab(vm: AppViewModel) {
             Chip("CY19", ThemeState.id == Themes.CY19) { vm.changeTheme(Themes.CY19) }
             Chip(if (ar) "أحمر دموي" else "Blood Red", ThemeState.id == Themes.BLOOD) { vm.changeTheme(Themes.BLOOD) }
             Chip(if (ar) "❄ ثلجي" else "❄ Snow", ThemeState.id == Themes.SNOW) { vm.changeTheme(Themes.SNOW) }
+            Chip(if (ar) "🌌 أورورا" else "🌌 Aurora", ThemeState.id == Themes.AURORA) { vm.changeTheme(Themes.AURORA) }
+            Chip(if (ar) "🌅 غروب" else "🌅 Sunset", ThemeState.id == Themes.SUNSET) { vm.changeTheme(Themes.SUNSET) }
+            Chip(if (ar) "🌊 محيط" else "🌊 Ocean", ThemeState.id == Themes.OCEAN) { vm.changeTheme(Themes.OCEAN) }
+            Chip(if (ar) "✨ ذهب منتصف الليل" else "✨ Midnight Gold", ThemeState.id == Themes.GOLD) { vm.changeTheme(Themes.GOLD) }
             if (XmasSeason.active) Chip(if (vm.snowOn) (if (ar) "❄ الثلج المتساقط: شغّال" else "❄ Falling snow: on") else (if (ar) "❄ الثلج المتساقط: متوقف" else "❄ Falling snow: off"), vm.snowOn) { vm.toggleSnow() }
         }
         ThemeState.palette.tagline?.let { tl ->

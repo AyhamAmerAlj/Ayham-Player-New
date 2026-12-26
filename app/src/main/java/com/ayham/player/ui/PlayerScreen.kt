@@ -2320,7 +2320,7 @@ private fun VodPill(label: String, icon: androidx.compose.ui.graphics.vector.Ima
         Row(
             Modifier.clip(shape)
                 .then(if (white) Modifier.background(Color.White.copy(alpha = if (f) 1f else 0.9f), shape) else Modifier.feedGlass(shape, false))
-                .then(if (f && primary) Modifier.border(3.dp, Color(0xFFE50914), shape) else Modifier)
+                .then(if (f && primary) Modifier.border(3.dp, C.accent, shape) else Modifier)
                 .padding(horizontal = 18.dp, vertical = 11.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(8.dp),
