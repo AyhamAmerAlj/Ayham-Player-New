@@ -71,7 +71,7 @@ fun TvSearch(vm: AppViewModel) {
     val live = res.filter { it.kind == Kind.LIVE }
     val open: (Item) -> Unit = { it -> if (it.kind == Kind.LIVE) vm.playLive(it, LiveSource(favs = live)) else vm.openDetail(it) }
     val sW = LocalConfiguration.current.screenWidthDp
-    val keyW = 360
+    val keyW = 290
     val cardW = ((sW - keyW - 36 * 2 - 28 - 14 * 2) / 3f).coerceAtLeast(120f).dp
     val vspec = rememberVerticalPivot(0.32f)
     val sugg: List<String> = if (searching) res.map { it.name }.distinct().take(5) else recentQ.take(5)
@@ -79,9 +79,9 @@ fun TvSearch(vm: AppViewModel) {
     CompositionLocalProvider(LocalLayoutDirection provides (if (ar) LayoutDirection.Rtl else LayoutDirection.Ltr)) {
         Row(Modifier.fillMaxSize().padding(horizontal = 36.dp).padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
             // ---- لوحة المفاتيح ----
-            Column(Modifier.width(keyW.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.width(keyW.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 val shape = RoundedCornerShape(14.dp)
-                Box(Modifier.fillMaxWidth().height(50.dp).clip(shape).feedGlass(shape, false).padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
+                Box(Modifier.fillMaxWidth().height(44.dp).clip(shape).feedGlass(shape, false).padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
                     if (q.isEmpty()) RText(if (ar) "اكتب للبحث…" else "Type to search…", 17, C.textDim, maxLines = 1)
                     else RText(q + "▏", 20, Color.White, bold = true, maxLines = 1)
                 }
@@ -92,10 +92,15 @@ fun TvSearch(vm: AppViewModel) {
                     Key(if (arKb) "EN" else "ع", Modifier.weight(1f)) { arKb = !arKb }
                 }
                 val keys = if (arKb) AR_KEYS else EN_KEYS
-                keys.chunked(6).forEachIndexed { ri, row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        row.forEachIndexed { ci, c -> Key(c.toString(), Modifier.weight(1f), first = ri == 0 && ci == 0) { q += c } }
-                        repeat(6 - row.length) { Box(Modifier.weight(1f)) }
+                // الأحرف الإنجليزية دائمًا من اليسار لليمين (a b c ...) والعربية من اليمين لليسار
+                CompositionLocalProvider(LocalLayoutDirection provides (if (arKb) LayoutDirection.Rtl else LayoutDirection.Ltr)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        keys.chunked(6).forEachIndexed { ri, row ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                row.forEachIndexed { ci, c -> Key(c.toString(), Modifier.weight(1f), first = ri == 0 && ci == 0, flat = true) { q += c } }
+                                repeat(6 - row.length) { Box(Modifier.weight(1f)) }
+                            }
+                        }
                     }
                 }
                 Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -133,11 +138,11 @@ fun TvSearch(vm: AppViewModel) {
 }
 
 @Composable
-private fun Key(label: String, modifier: Modifier, first: Boolean = false, onClick: () -> Unit) {
+private fun Key(label: String, modifier: Modifier, first: Boolean = false, flat: Boolean = false, onClick: () -> Unit) {
     val shape = RoundedCornerShape(10.dp)
     Focusable((if (first) modifier.autoFocus() else modifier), shape, 1.08f, chrome = false, onClick = onClick) { f ->
-        Box(Modifier.fillMaxWidth().height(44.dp).clip(shape).background(if (f) Color.White else Color.White.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
-            RText(label, if (label.length > 2) 13 else 19, if (f) Color.Black else Color.White, bold = true, maxLines = 1)
+        Box(Modifier.fillMaxWidth().height(if (flat) 38.dp else 36.dp).clip(shape).background(if (f) Color.White else if (flat) Color.Transparent else Color.White.copy(alpha = 0.10f)), contentAlignment = Alignment.Center) {
+            RText(label, if (label.length > 2) 12 else 17, if (f) Color.Black else Color.White, bold = true, maxLines = 1)
         }
     }
 }

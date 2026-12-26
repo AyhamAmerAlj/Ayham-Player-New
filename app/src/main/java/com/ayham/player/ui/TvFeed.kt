@@ -28,6 +28,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -180,11 +181,18 @@ private fun FeedHero(vm: AppViewModel, items: List<Item>, active: Boolean, onFoc
                 Box(Modifier.height(6.dp).width(if (i == idx) 22.dp else 6.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = if (i == idx) 0.95f else 0.4f)))
             }
         }
-        // زر القائمة الجانبية
+        // زر القائمة الجانبية + زر البحث
         val open = LocalOpenDrawer.current
-        Focusable(Modifier.align(Alignment.TopStart).padding(top = 18.dp, start = 26.dp).onFocusChanged { if (it.hasFocus) onFocusHero() }, RoundedCornerShape(50), 1.08f, chrome = false, onClick = open) { f ->
-            Box(Modifier.size(44.dp).clip(RoundedCornerShape(50)).feedGlass(RoundedCornerShape(50), f), contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.Menu, null, tint = Color.White, modifier = Modifier.size(24.dp))
+        Row(Modifier.align(Alignment.TopStart).padding(top = 18.dp, start = 26.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Focusable(Modifier.onFocusChanged { if (it.hasFocus) onFocusHero() }, RoundedCornerShape(50), 1.08f, chrome = false, onClick = open) { f ->
+                Box(Modifier.size(44.dp).clip(RoundedCornerShape(50)).feedGlass(RoundedCornerShape(50), f), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Filled.Menu, null, tint = Color.White, modifier = Modifier.size(24.dp))
+                }
+            }
+            Focusable(Modifier.onFocusChanged { if (it.hasFocus) onFocusHero() }, RoundedCornerShape(50), 1.08f, chrome = false, onClick = { vm.selectTab(4) }) { f ->
+                Box(Modifier.size(44.dp).clip(RoundedCornerShape(50)).feedGlass(RoundedCornerShape(50), f), contentAlignment = Alignment.Center) {
+                    Icon(Icons.Filled.Search, null, tint = Color.White, modifier = Modifier.size(24.dp))
+                }
             }
         }
     }
