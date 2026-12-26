@@ -2,8 +2,9 @@ package com.ayham.player.data
 
 /** ما الجديد في التحديث: يُحدَّث النص مع كل إصدار. يظهر مرة واحدة لكل إصدار ويمكن إغلاقه. */
 object WhatsNew {
-    const val id = "311"
+    const val id = "312"
     val ar = listOf(
+        "🔎 زر بحث في صفحتي الأفلام والمسلسلات، وكيبورد البحث أصغر وأوضح: الأحرف الإنجليزية مرتبة من اليسار لليمين مثل نتفلكس",
         "🔎 بحث جديد للتلفاز: لوحة مفاتيح مدمجة بالجانب بدون نافذة، ونتائج بشبكة بطاقات عريضة، واقتراحات تحت المفاتيح",
         "⚡ تنقل مباشر وفوري بين البوسترات وللأعلى والأسفل: حركات أسرع بكثير بدون تأخير",
         "🎨 4 ثيمات جديدة تغيّر التطبيق بالكامل: أورورا، غروب، محيط، وذهب منتصف الليل (أسود AMOLED). والواجهة الجديدة تتلوّن بالثيم المختار",
@@ -81,6 +82,7 @@ object WhatsNew {
         "تقييمات متعددة وبحث ذكي بالجملة ووصف القصة",
     )
     val en = listOf(
+        "🔎 Search button on the Movies and Series pages, and a smaller, clearer search keyboard with Latin letters ordered left to right",
         "🔎 New TV search: built-in side keyboard (no popup), a grid of wide result cards, and suggestions under the keys",
         "⚡ Instant navigation between posters and up/down: much faster movement with no delay",
         "🎨 4 new themes that recolor the whole app: Aurora, Sunset, Ocean and Midnight Gold (AMOLED black). The new interface follows the selected theme",
