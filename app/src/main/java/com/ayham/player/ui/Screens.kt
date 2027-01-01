@@ -1087,6 +1087,8 @@ fun SettingsTab(vm: AppViewModel) {
             Chip(if (ar) "🌅 غروب" else "🌅 Sunset", ThemeState.id == Themes.SUNSET) { vm.changeTheme(Themes.SUNSET) }
             Chip(if (ar) "🌊 محيط" else "🌊 Ocean", ThemeState.id == Themes.OCEAN) { vm.changeTheme(Themes.OCEAN) }
             Chip(if (ar) "✨ ذهب منتصف الليل" else "✨ Midnight Gold", ThemeState.id == Themes.GOLD) { vm.changeTheme(Themes.GOLD) }
+            Chip(if (vm.posterTitles) (if (ar) "🏷 اسم العمل على البوستر: شغّال" else "🏷 Title on posters: on") else (if (ar) "🏷 اسم العمل على البوستر: متوقف" else "🏷 Title on posters: off"), vm.posterTitles) { vm.togglePosterTitles() }
+            Chip(if (vm.autoSubSync) (if (ar) "🎯 مزامنة الترجمة تلقائيًا: شغّال" else "🎯 Auto subtitle sync: on") else (if (ar) "🎯 مزامنة الترجمة تلقائيًا: متوقف" else "🎯 Auto subtitle sync: off"), vm.autoSubSync) { vm.toggleAutoSubSync() }
             if (XmasSeason.active) Chip(if (vm.snowOn) (if (ar) "❄ الثلج المتساقط: شغّال" else "❄ Falling snow: on") else (if (ar) "❄ الثلج المتساقط: متوقف" else "❄ Falling snow: off"), vm.snowOn) { vm.toggleSnow() }
         }
         ThemeState.palette.tagline?.let { tl ->

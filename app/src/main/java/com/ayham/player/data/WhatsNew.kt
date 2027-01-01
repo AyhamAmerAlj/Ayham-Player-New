@@ -2,8 +2,10 @@ package com.ayham.player.data
 
 /** ما الجديد في التحديث: يُحدَّث النص مع كل إصدار. يظهر مرة واحدة لكل إصدار ويمكن إغلاقه. */
 object WhatsNew {
-    const val id = "313"
+    const val id = "314"
     val ar = listOf(
+        "🎯 مزامنة تلقائية للترجمة: عند إضافة ترجمة يحلّل التطبيق كلام الفيلم من الصوت ويطابقه مع أوقات الترجمة ويضبط التأخير بدقة عالية (بعد دقيقتين من التشغيل). اختيارية من الإعدادات، وزر «مزامنة الترجمة تلقائيًا الآن» داخل قائمة الترجمة",
+        "🏷 اسم العمل على البوسترات بتصميم مميز (خط تمييز بلون الثيم وتدرج سينمائي، والتقييم عند التركيز). اختياري من الإعدادات",
         "☰ زر الاتجاه نحو اليمين يفتح القائمة الجانبية (الإعدادات وباقي الأقسام) من أي صفحة، وأزرار القائمة والبحث تظهر دائمًا حتى لو المحتوى فارغ أو لم يتحمّل بعد",
         "🔎 زر بحث في صفحتي الأفلام والمسلسلات، وكيبورد البحث أصغر وأوضح: الأحرف الإنجليزية مرتبة من اليسار لليمين مثل نتفلكس",
         "🔎 بحث جديد للتلفاز: لوحة مفاتيح مدمجة بالجانب بدون نافذة، ونتائج بشبكة بطاقات عريضة، واقتراحات تحت المفاتيح",
@@ -83,6 +85,8 @@ object WhatsNew {
         "تقييمات متعددة وبحث ذكي بالجملة ووصف القصة",
     )
     val en = listOf(
+        "🎯 Automatic subtitle sync: when you add a subtitle, the app analyses the speech in the audio, matches it to the subtitle timing and sets the delay accurately (after about 2 minutes of playback). Optional in Settings, plus an \"Auto-sync subtitles now\" button in the subtitle menu",
+        "🏷 Title on posters with a distinctive look (theme-colour accent bar, cinematic gradient, rating on focus). Optional in Settings",
         "☰ Pressing the start-side arrow (right in Arabic) opens the side menu (settings and sections) from any page; the menu and search buttons now always show even if content is empty or still loading",
         "🔎 Search button on the Movies and Series pages, and a smaller, clearer search keyboard with Latin letters ordered left to right",
         "🔎 New TV search: built-in side keyboard (no popup), a grid of wide result cards, and suggestions under the keys",

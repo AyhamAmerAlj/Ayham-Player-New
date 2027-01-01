@@ -149,7 +149,8 @@ fun PosterCard(
             }
 
             // طبقة تدرج سينمائي وعنوان العمل أسفل البوستر
-            if (f || item.image.isBlank()) Box(
+            if (PosterTitles.on && item.kind != Kind.LIVE) PosterTitleBand(item, f)
+            else if (f || item.image.isBlank()) Box(
                 Modifier.align(Alignment.BottomStart).fillMaxWidth()
                     .background(Brush.verticalGradient(listOf(Color.Transparent, tc(0xAA000000), tc(0xF2000000))))
                     .padding(start = 8.dp, end = 8.dp, top = 22.dp, bottom = 8.dp),

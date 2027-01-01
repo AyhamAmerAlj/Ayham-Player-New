@@ -245,7 +245,7 @@ fun PlayerScreen(vm: AppViewModel, req: PlayRequest, onExit: () -> Unit) {
 
     val liveSession = remember { req.queue.firstOrNull()?.isLive == true }
     // القنوات تستعمل مشغّل مشترك (حتى تبقى بالشاشة المصغّرة)، والأفلام لها مشغّل خاص
-    val exo = remember { if (liveSession) vm.ensureLivePlayer() else PlayerFactory.create(ctx, vm.maxRes) }
+    val exo = remember { if (liveSession) vm.ensureLivePlayer() else PlayerFactory.create(ctx, vm.maxRes, tap = true) }
     val rootFocus = remember { FocusRequester() }
     val playFocus = remember { FocusRequester() }
     val tv = remember { isTvDevice(ctx) }
@@ -584,11 +584,57 @@ fun PlayerScreen(vm: AppViewModel, req: PlayRequest, onExit: () -> Unit) {
         }
     }
 
+    var syncJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { syncJob?.cancel(); PlayerFactory.tapOf(exo)?.let { it.enabled = false; it.reset() } } }
+
+    /** مزامنة تلقائية: يطابق كلام الصوت مع أوقات الترجمة ويضبط التأخير بدقة ~50ms. */
+    fun startAutoSync(manual: Boolean) {
+        val ar = vm.lang == "ar"
+        val tap = PlayerFactory.tapOf(exo)
+        if (tap == null || queue[index].isLive) { if (manual) showToast(if (ar) "المزامنة التلقائية غير متاحة هنا" else "Auto sync is not available here"); return }
+        val key = queue[index].key
+        val uri = vm.prefSub(key) ?: vm.savedSubs(key).lastOrNull()?.uri
+        if (uri == null) { if (manual) showToast(if (ar) "أضف ترجمة أولًا" else "Add a subtitle first"); return }
+        syncJob?.cancel()
+        syncJob = uiScope.launch {
+            val cues = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { SubTools.readText(uri)?.let { SubTools.parseCues(it) } }
+            if (cues == null) { showToast(if (ar) "صيغة الترجمة لا تدعم المزامنة التلقائية (استخدم srt أو vtt)" else "This subtitle format can't be auto-synced (use srt or vtt)"); return@launch }
+            tap.reset(); tap.enabled = true
+            showToast(if (ar) "🎯 مزامنة تلقائية: جارٍ تحليل الصوت، يلزم دقيقتان من التشغيل" else "🎯 Auto sync: analysing audio, needs ~2 minutes of playback")
+            val samples = ArrayList<Long>()
+            var waited = 0
+            while (waited < 1200) {
+                delay(2000); waited += 2
+                if (exo.isPlaying && exo.playbackParameters.speed == 1f && tap.lastSinkUs != Long.MIN_VALUE) {
+                    val sinkNow = tap.lastSinkUs + (android.os.SystemClock.elapsedRealtime() - tap.lastWall) * 1000L
+                    samples.add(sinkNow - exo.currentPosition * 1000L)
+                    if (samples.size > 15) samples.removeAt(0)
+                }
+                if (samples.size >= 5 && waited % 10 == 0 && com.ayham.player.data.AutoSync.coverageSec(tap) >= 150) {
+                    val sorted = samples.sorted(); val med = sorted[sorted.size / 2]
+                    val mad = sorted.map { kotlin.math.abs(it - med) }.sorted()[sorted.size / 2]
+                    val off = if (mad < 150_000L) med else 1_000_000_000_000L
+                    val snap = HashMap(tap.energy)
+                    val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { com.ayham.player.data.AutoSync.analyze(snap, off, cues) }
+                    if (r != null) {
+                        tap.enabled = false; tap.reset()
+                        if (kotlin.math.abs(r.offsetMs) < 150) showToast(if (ar) "🎯 الترجمة مضبوطة أصلًا ✓" else "🎯 Subtitles are already in sync ✓")
+                        else setDelay(r.offsetMs, ar)
+                        return@launch
+                    }
+                }
+            }
+            tap.enabled = false; tap.reset()
+            showToast(if (ar) "تعذّرت المزامنة التلقائية (الصوت غير واضح). اضبط التأخير يدويًا" else "Auto sync failed (unclear audio). Adjust the delay manually")
+        }
+    }
+
     fun addSub(label: String, uri: String) {
         vm.addSub(queue[index].key, label, uri)
         loadMedia(exo.currentPosition)
         showToast(subApplied)
         closePanel()
+        if (vm.autoSubSync) startAutoSync(false)
     }
 
     fun applySub(f: java.io.File, name: String) = addSub(name.substringBeforeLast('.').take(40).ifBlank { "Subtitle" }, Uri.fromFile(f).toString())
@@ -1466,6 +1512,9 @@ fun PlayerScreen(vm: AppViewModel, req: PlayRequest, onExit: () -> Unit) {
                         val textTracks = tracks.groups.filter { it.type == MC.TRACK_TYPE_TEXT }
                         val anySelected = textTracks.any { g -> (0 until g.length).any { g.isTrackSelected(it) } }
                         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.weight(1f)) {
+                            item {
+                                PanelItem(if (vm.lang == "ar") "🎯 مزامنة الترجمة تلقائيًا الآن" else "🎯 Auto-sync subtitles now") { closePanel(); startAutoSync(true) }
+                            }
                             item {
                                 PanelItem(t("off"), selected = !anySelected, modifier = Modifier.autoFocus()) {
                                     vm.setPrefSub(queue[index].key, null)

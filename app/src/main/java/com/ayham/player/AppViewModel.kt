@@ -228,6 +228,10 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun changeSaverMin(v: Int) { saverMin = v; store.saverMin = v }
     var saverOn by mutableStateOf(false)
     var snowOn by mutableStateOf(store.snowOn)
+    var posterTitles by mutableStateOf(store.posterTitles.also { com.ayham.player.ui.PosterTitles.on = it })
+    fun togglePosterTitles() { posterTitles = !posterTitles; store.posterTitles = posterTitles; com.ayham.player.ui.PosterTitles.on = posterTitles }
+    var autoSubSync by mutableStateOf(store.autoSubSync)
+    fun toggleAutoSubSync() { autoSubSync = !autoSubSync; store.autoSubSync = autoSubSync }
     fun toggleSnow() { snowOn = !snowOn; store.snowOn = snowOn }
 
     /** أعمال بأجواء الكرسمس: بحث بكلمات مفتاحية في الأفلام والمسلسلات، الأعلى تقييمًا أولًا. */

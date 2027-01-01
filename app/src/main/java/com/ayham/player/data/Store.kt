@@ -31,6 +31,13 @@ class Store(private val ctx: Context) {
         get() = gsp.getBoolean("snow_on", true)
         set(v) { gsp.edit().putBoolean("snow_on", v).apply() }
 
+    var posterTitles: Boolean
+        get() = gsp.getBoolean("poster_titles", true)
+        set(v) { gsp.edit().putBoolean("poster_titles", v).apply() }
+    var autoSubSync: Boolean
+        get() = gsp.getBoolean("auto_sub_sync", true)
+        set(v) { gsp.edit().putBoolean("auto_sub_sync", v).apply() }
+
     fun artGet(key: String): String? = sp.getString("art_" + key, null)
     fun artPut(key: String, v: String) { sp.edit().putString("art_" + key, v).apply() }
 

@@ -15,7 +15,11 @@ import androidx.media3.exoplayer.audio.DefaultAudioSink
 
 /** مصنع واحد للمشغّل: نفس الإعدادات الخفيفة للمشغّل الكبير والمصغّر. */
 object PlayerFactory {
-    fun create(ctx: Context, maxRes: Int, lite: Boolean = false, live: Boolean = false): ExoPlayer {
+    private val taps = java.util.WeakHashMap<ExoPlayer, com.ayham.player.data.SpeechTap>()
+    fun tapOf(p: ExoPlayer): com.ayham.player.data.SpeechTap? = synchronized(taps) { taps[p] }
+
+    fun create(ctx: Context, maxRes: Int, lite: Boolean = false, live: Boolean = false, tap: Boolean = false): ExoPlayer {
+        val tapRef = arrayOfNulls<com.ayham.player.data.SpeechTap>(1)
         val http = DefaultHttpDataSource.Factory()
             .setAllowCrossProtocolRedirects(true)
             .setUserAgent("AyhamPlayer/1.0")
@@ -46,7 +50,13 @@ object PlayerFactory {
             .setPrioritizeTimeOverSizeThresholds(false)
             .setBackBuffer(20_000, false))
             .build()
-        val renderers = DefaultRenderersFactory(ctx)
+        val renderers = object : DefaultRenderersFactory(ctx) {
+            override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink? {
+                val base = super.buildAudioSink(context, enableFloatOutput, enableAudioTrackPlaybackParams)
+                return if (tap && base != null) com.ayham.player.data.SpeechTap(base).also { tapRef[0] = it } else base
+            }
+        }
+        renderers
             .setEnableDecoderFallback(true)
             // فك الترميز بالعتاد أولًا دائمًا (البرمجي بطيء جدًا مع 4K/HEVC) + طابور كودك غير متزامن يقلّل إسقاط الإطارات
             .setMediaCodecSelector { mime, secure, tunneling ->
@@ -65,6 +75,7 @@ object PlayerFactory {
             .setSeekBackIncrementMs(10_000)
             .setSeekForwardIncrementMs(10_000)
             .build()
+        tapRef[0]?.let { t -> synchronized(taps) { taps[p] = t } }
         if (maxRes == 1080) {
             p.trackSelectionParameters = p.trackSelectionParameters.buildUpon()
                 .setMaxVideoSize(1920, 1080)

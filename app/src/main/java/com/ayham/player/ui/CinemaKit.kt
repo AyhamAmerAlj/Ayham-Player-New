@@ -12,6 +12,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -269,6 +270,24 @@ fun rememberPivotSpec(pad: Dp): androidx.compose.foundation.gestures.BringIntoVi
     }
 }
 
+/** اسم العمل على البوستر (اختياري من الإعدادات). */
+object PosterTitles { var on by androidx.compose.runtime.mutableStateOf(true) }
+
+/** شريط اسم مميز أسفل البوستر: تدرج عميق + خط تمييز بلون الثيم + عنوان بخط التطبيق، والتركيز يكبّره ويُظهر التقييم. */
+@Composable
+fun BoxScope.PosterTitleBand(item: Item, focused: Boolean, maxLines: Int = 2) {
+    Column(
+        Modifier.align(Alignment.BottomStart).fillMaxWidth()
+            .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f), Color.Black.copy(alpha = 0.96f))))
+            .padding(start = 9.dp, end = 9.dp, top = 30.dp, bottom = 9.dp),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Box(Modifier.width(if (focused) 34.dp else 22.dp).height(3.dp).clip(RoundedCornerShape(2.dp)).background(C.accent))
+        BodyText(item.name, if (focused) 13 else 12, Color.White, bold = true, maxLines = if (focused) 3 else maxLines)
+        if (focused) item.rating.trim().takeIf { it.isNotBlank() && it != "0" && it != "0.0" }?.let { RText("★ $it", 11, tc(0xFFF5C518), bold = true, maxLines = 1) }
+    }
+}
+
 /** بطاقة تتمدد عند التركيز: البوستر ينفتح جانبيًا لتظهر لوحة معلومات العمل، بدون أي قفزة بالحجم. */
 @Composable
 fun ExpandCard(item: Item, modifier: Modifier, h: Dp, onClick: () -> Unit) {
@@ -283,6 +302,7 @@ fun ExpandCard(item: Item, modifier: Modifier, h: Dp, onClick: () -> Unit) {
             Box(Modifier.width(pw).fillMaxHeight()) {
                 Img(item.image, Modifier.fillMaxSize(), w = 300, h = 450)
                 if (item.image.isBlank()) RText(item.name.take(1), 44, tc(0xFF555555), bold = true, modifier = Modifier.align(Alignment.Center))
+                if (PosterTitles.on && !f) PosterTitleBand(item, false)
                 if (prog != null && prog > 0.03f && prog < 0.92f) {
                     Box(Modifier.align(Alignment.BottomStart).fillMaxWidth().height(4.dp).background(tc(0x66000000))) {
                         Box(Modifier.fillMaxWidth(prog).fillMaxHeight().background(tc(0xFFE50914)))
