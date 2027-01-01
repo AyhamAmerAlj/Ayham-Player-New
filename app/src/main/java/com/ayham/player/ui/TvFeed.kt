@@ -10,6 +10,7 @@ import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -134,7 +135,7 @@ private fun FeedHero(vm: AppViewModel, items: List<Item>, active: Boolean, onFoc
     }
     val item = items.getOrNull(idx.coerceIn(0, (items.size - 1).coerceAtLeast(0)))
     Box(Modifier.fillMaxWidth().height(h)) {
-        if (item == null) { Box(Modifier.fillMaxWidth().height(h)); return@Box }
+        if (item == null) { HeroTopButtons(vm, onFocusHero); return@Box }
         val d by produceState<Details?>(null, item.key) {
             value = runCatching { if (item.kind == Kind.SERIES) vm.seriesInfo(item).details else vm.movieDetails(item) }.getOrNull()
         }
@@ -181,7 +182,12 @@ private fun FeedHero(vm: AppViewModel, items: List<Item>, active: Boolean, onFoc
                 Box(Modifier.height(6.dp).width(if (i == idx) 22.dp else 6.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = if (i == idx) 0.95f else 0.4f)))
             }
         }
-        // زر القائمة الجانبية + زر البحث
+        HeroTopButtons(vm, onFocusHero)
+    }
+}
+
+@Composable
+private fun BoxScope.HeroTopButtons(vm: AppViewModel, onFocusHero: () -> Unit) {
         val open = LocalOpenDrawer.current
         Row(Modifier.align(Alignment.TopStart).padding(top = 18.dp, start = 26.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             Focusable(Modifier.onFocusChanged { if (it.hasFocus) onFocusHero() }, RoundedCornerShape(50), 1.08f, chrome = false, onClick = open) { f ->
@@ -195,7 +201,6 @@ private fun FeedHero(vm: AppViewModel, items: List<Item>, active: Boolean, onFoc
                 }
             }
         }
-    }
 }
 
 @OptIn(ExperimentalFoundationApi::class)

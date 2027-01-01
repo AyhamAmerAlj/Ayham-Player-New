@@ -420,10 +420,20 @@ fun MainScreen(vm: AppViewModel) {
             }
             androidx.activity.compose.BackHandler(enabled = drawer) { close() }
             val feed = vm.tab == 0 || vm.tab == 2 || vm.tab == 3
+            val rtlDir = androidx.compose.ui.platform.LocalLayoutDirection.current == androidx.compose.ui.unit.LayoutDirection.Rtl
+            val startKey = if (rtlDir) android.view.KeyEvent.KEYCODE_DPAD_RIGHT else android.view.KeyEvent.KEYCODE_DPAD_LEFT
+            val startDir = if (rtlDir) androidx.compose.ui.focus.FocusDirection.Right else androidx.compose.ui.focus.FocusDirection.Left
             CompositionLocalProvider(LocalOpenDrawer provides { drawer = true }) {
                 Box(
                     Modifier.fillMaxSize().background(Color.Black).onPreviewKeyEvent { ev ->
-                        if (ev.type == androidx.compose.ui.input.key.KeyEventType.KeyDown && ev.nativeKeyEvent.keyCode == android.view.KeyEvent.KEYCODE_MENU && !drawer) { drawer = true; true } else false
+                        val kc = ev.nativeKeyEvent.keyCode
+                        if (ev.type != androidx.compose.ui.input.key.KeyEventType.KeyDown || drawer) false
+                        else if (kc == android.view.KeyEvent.KEYCODE_MENU) { drawer = true; true }
+                        else if (kc == startKey) {
+                            // اتجاه جهة البداية (يمين بالعربي): إذا ما في عنصر بهذا الاتجاه تُفتح القائمة الجانبية
+                            if (!fm.moveFocus(startDir)) drawer = true
+                            true
+                        } else false
                     },
                 ) {
                     Box(Modifier.fillMaxSize().then(if (drawer) Modifier.focusProperties { canFocus = false } else Modifier)) {
