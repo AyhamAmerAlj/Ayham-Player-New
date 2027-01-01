@@ -585,7 +585,7 @@ fun PlayerScreen(vm: AppViewModel, req: PlayRequest, onExit: () -> Unit) {
     }
 
     var syncJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
-    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { syncJob?.cancel(); PlayerFactory.tapOf(exo)?.let { it.enabled = false; it.reset() } } }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { syncJob?.cancel(); PlayerFactory.tapOf(exo)?.let { it.enabled = false; it.clearData() } } }
 
     /** مزامنة تلقائية: يطابق كلام الصوت مع أوقات الترجمة ويضبط التأخير بدقة ~50ms. */
     fun startAutoSync(manual: Boolean) {
@@ -599,7 +599,7 @@ fun PlayerScreen(vm: AppViewModel, req: PlayRequest, onExit: () -> Unit) {
         syncJob = uiScope.launch {
             val cues = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { SubTools.readText(uri)?.let { SubTools.parseCues(it) } }
             if (cues == null) { showToast(if (ar) "صيغة الترجمة لا تدعم المزامنة التلقائية (استخدم srt أو vtt)" else "This subtitle format can't be auto-synced (use srt or vtt)"); return@launch }
-            tap.reset(); tap.enabled = true
+            tap.clearData(); tap.enabled = true
             showToast(if (ar) "🎯 مزامنة تلقائية: جارٍ تحليل الصوت، يلزم دقيقتان من التشغيل" else "🎯 Auto sync: analysing audio, needs ~2 minutes of playback")
             val samples = ArrayList<Long>()
             var waited = 0
@@ -617,14 +617,14 @@ fun PlayerScreen(vm: AppViewModel, req: PlayRequest, onExit: () -> Unit) {
                     val snap = HashMap(tap.energy)
                     val r = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) { com.ayham.player.data.AutoSync.analyze(snap, off, cues) }
                     if (r != null) {
-                        tap.enabled = false; tap.reset()
+                        tap.enabled = false; tap.clearData()
                         if (kotlin.math.abs(r.offsetMs) < 150) showToast(if (ar) "🎯 الترجمة مضبوطة أصلًا ✓" else "🎯 Subtitles are already in sync ✓")
                         else setDelay(r.offsetMs, ar)
                         return@launch
                     }
                 }
             }
-            tap.enabled = false; tap.reset()
+            tap.enabled = false; tap.clearData()
             showToast(if (ar) "تعذّرت المزامنة التلقائية (الصوت غير واضح). اضبط التأخير يدويًا" else "Auto sync failed (unclear audio). Adjust the delay manually")
         }
     }

@@ -28,7 +28,7 @@ class SpeechTap(delegate: AudioSink) : ForwardingAudioSink(delegate) {
     @Volatile var lastWall = 0L
     private var lastPoll = 0L
 
-    fun reset() { energy.clear(); lastSinkUs = Long.MIN_VALUE }
+    fun clearData() { energy.clear(); lastSinkUs = Long.MIN_VALUE }
 
     override fun configure(inputFormat: Format, specifiedBufferSize: Int, outputChannels: IntArray?) {
         pcm16 = inputFormat.pcmEncoding == C.ENCODING_PCM_16BIT
