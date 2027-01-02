@@ -2,8 +2,10 @@ package com.ayham.player.data
 
 /** ما الجديد في التحديث: يُحدَّث النص مع كل إصدار. يظهر مرة واحدة لكل إصدار ويمكن إغلاقه. */
 object WhatsNew {
-    const val id = "314"
+    const val id = "316"
     val ar = listOf(
+        "🌠 هوية 2027 الجديدة للتلفاز: خلفية حية تتغير لفن العمل المركَّز عليه، ومعلومات العمل (القصة والتقييم والبطولة)، وبلاطات بوسترات كبيرة متوهجة، وشريط علوي للأقسام، وثيم «نوفا 2027»",
+        "🔊 صوت نقر وتنقل جديد «نوفا 2027» (يمكن تغييره من الإعدادات) وإعدادات بتصميم جديد",
         "🎯 مزامنة تلقائية للترجمة: عند إضافة ترجمة يحلّل التطبيق كلام الفيلم من الصوت ويطابقه مع أوقات الترجمة ويضبط التأخير بدقة عالية (بعد دقيقتين من التشغيل). اختيارية من الإعدادات، وزر «مزامنة الترجمة تلقائيًا الآن» داخل قائمة الترجمة",
         "🏷 اسم العمل على البوسترات بتصميم مميز (خط تمييز بلون الثيم وتدرج سينمائي، والتقييم عند التركيز). اختياري من الإعدادات",
         "☰ زر الاتجاه نحو اليمين يفتح القائمة الجانبية (الإعدادات وباقي الأقسام) من أي صفحة، وأزرار القائمة والبحث تظهر دائمًا حتى لو المحتوى فارغ أو لم يتحمّل بعد",
@@ -85,6 +87,8 @@ object WhatsNew {
         "تقييمات متعددة وبحث ذكي بالجملة ووصف القصة",
     )
     val en = listOf(
+        "🌠 New 2027 identity for TV: a live backdrop that follows the focused title, info (plot, rating, cast), large glowing poster tiles, a top section bar and the \"Nova 2027\" theme",
+        "🔊 New \"Nova 2027\" click and navigation sounds (changeable in Settings) and a redesigned Settings screen",
         "🎯 Automatic subtitle sync: when you add a subtitle, the app analyses the speech in the audio, matches it to the subtitle timing and sets the delay accurately (after about 2 minutes of playback). Optional in Settings, plus an \"Auto-sync subtitles now\" button in the subtitle menu",
         "🏷 Title on posters with a distinctive look (theme-colour accent bar, cinematic gradient, rating on focus). Optional in Settings",
         "☰ Pressing the start-side arrow (right in Arabic) opens the side menu (settings and sections) from any page; the menu and search buttons now always show even if content is empty or still loading",
