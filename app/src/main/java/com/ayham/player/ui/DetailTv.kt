@@ -301,7 +301,7 @@ fun TvDetailBody(
 
 
 @Composable
-private fun PlotDialog(title: String, plot: String, accent: Color, onClose: () -> Unit) {
+internal fun PlotDialog(title: String, plot: String, accent: Color, onClose: () -> Unit) {
     val scroll = rememberScrollState()
     val fr = remember { FocusRequester() }
     val scope = androidx.compose.runtime.rememberCoroutineScope()

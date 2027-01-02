@@ -91,7 +91,7 @@ fun DetailScreen(vm: AppViewModel, item: Item) {
     var actorSel by remember { mutableStateOf<String?>(null) }
     actorSel?.let { ActorDialog(vm, it) { actorSel = null } }
     Box(Modifier.fillMaxSize().background(C.bg)) {
-        if (!compact && !Perf.on) TvDetailBody(
+        if (!compact && !Perf.on) TvCinemaBody(
             vm, item, d, imdb, info, seasons, curSeason, eps, versions, similarItems, franchise,
             onSeason = { season = it }, onVersions = { showVersions = true }, onActor = { actorSel = it },
         ) else {
