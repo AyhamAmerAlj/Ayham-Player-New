@@ -1413,16 +1413,8 @@ fun PlayerScreen(vm: AppViewModel, req: PlayRequest, onExit: () -> Unit) {
                     Img(e.image, Modifier.fillMaxSize().padding(4.dp), ContentScale.Fit, 120, 120)
                 }
                 Column(Modifier.widthIn(max = if (compact) 220.dp else 380.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-                        Box(Modifier.size(8.dp).clip(androidx.compose.foundation.shape.CircleShape).background(C.danger))
-                        BodyText((index + 1).toString(), 15, C.accent, bold = true, maxLines = 1)
-                        BodyText(e.title, 17, Color.White, bold = true, maxLines = 1)
-                    }
+                    BodyText(e.title, 17, Color.White, bold = true, maxLines = 1)
                     if (cur != null) {
-                        val fr = ((nowS - cur.start).toFloat() / (cur.end - cur.start).coerceAtLeast(1)).coerceIn(0f, 1f)
-                        Box(Modifier.fillMaxWidth().height(3.dp).clip(androidx.compose.foundation.shape.RoundedCornerShape(2.dp)).background(tc(0x33FFFFFF))) {
-                            Box(Modifier.fillMaxWidth(fr).fillMaxHeight().background(C.accent))
-                        }
                         BodyText(cur.title + "  (" + hm(cur.start) + " - " + hm(cur.end) + ")", 13, C.primaryLight, maxLines = 1)
                         if (nxt != null) BodyText(nxt.title + "  (" + hm(nxt.start) + ")", 12, C.textDim, maxLines = 1)
                     }

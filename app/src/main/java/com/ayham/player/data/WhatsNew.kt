@@ -2,12 +2,10 @@ package com.ayham.player.data
 
 /** ما الجديد في التحديث: يُحدَّث النص مع كل إصدار. يظهر مرة واحدة لكل إصدار ويمكن إغلاقه. */
 object WhatsNew {
-    const val id = "318"
+    const val id = "319"
     val ar = listOf(
-        "📺 القنوات بشكل جديد كليًا: بطاقات عريضة بشعار القناة وشارات (مباشر/HD/مفضلة) وعند التركيز يظهر البرنامج الحالي وشريط تقدمه، وأقسام كأقراص زجاجية أعلى الشاشة",
-        "🗓 دليل البرامج (زر «الدليل»): جدول القنوات والأوقات لثلاث ساعات، يعمل إذا كان مزوّدك يوفّر بيانات البرامج",
-        "📡 شريط تبديل القناة داخل المشغّل بتصميم جديد: رقم القناة ونقطة مباشر وتقدّم البرنامج. والكتابة برقم القناة تنقلك فورًا",
-        "📺 معاينة حيّة للقنوات عند التوقف عليها (اختيارية ومتوقفة افتراضيًا من الإعدادات لأنها أثقل على الأجهزة الضعيفة)",
+        "✨ افتتاحية جديدة هادئة وسلسة بأسلوب الآيفون مع توقيع «صُنع بكل حُب في الأنبار»",
+        "🎯 إصلاح التنقل للأعلى في الرئيسية والأفلام والمسلسلات: الضغط على الاتجاه لأعلى يصعد للصف السابق مباشرة بدل القفز للقائمة",
         "⚡ تنقل أسرع في الرئيسية والأفلام والمسلسلات: الاسم والتقييم يتغيران فورًا مع الحركة وحركات التمرير أقصر",
         "⌨️ الكيبورد الخاص بالتطبيق صار بنفس ستايل كيبورد البحث في التلفاز، والبحث يحفظ عملياتك السابقة مع زر مسح",
         "🎬 صفحة الفيلم والمسلسل بتصميم سينمائي جديد: خلفية بفن العمل وبلون البوستر، شعار العنوان، حلقة تقييم، وتبويبات (الحلقات / التفاصيل / مشابه) مع بطاقات حلقات عريضة وتقدّم المشاهدة",
@@ -94,10 +92,8 @@ object WhatsNew {
         "تقييمات متعددة وبحث ذكي بالجملة ووصف القصة",
     )
     val en = listOf(
-        "📺 Brand-new channels: wide cards with logo and badges (live/HD/favorite), the current program with a progress bar on focus, and glass pill categories on top",
-        "🗓 Program guide (\"Guide\" button): channels × 3 hours timeline, when your provider supplies program data",
-        "📡 New in-player channel bar: channel number, live dot and program progress. Typing a channel number jumps instantly",
-        "📺 Optional live channel preview on focus (off by default; heavier on weak devices)",
+        "✨ New calm, smooth launch screen with the signature \"Made with love in Anbar\"",
+        "🎯 Fixed navigating up in Home/Movies/Series: Up now goes to the previous row instead of jumping to the menu",
         "⚡ Faster navigation in Home/Movies/Series: name and rating update instantly, shorter scroll animations",
         "⌨️ The app keyboard now matches the TV search keyboard, and search remembers your previous queries with a clear button",
         "🎬 New cinematic movie and series page: backdrop art tinted by the poster colour, title logo, rating ring, and tabs (Episodes / Details / More like this) with wide episode cards and watch progress",

@@ -101,9 +101,9 @@ import kotlinx.coroutines.delay
 // ============================ Splash ============================
 @Composable
 fun SplashScreen() {
-    // افتتاحية سينمائية: حلقة تُرسم ويظهر فيها زر التشغيل، يتحول إلى نقطة مضيئة، ثم ينفجر منها شعار Ayham ويظهر الاسم حرفاً حرفاً.
+    // افتتاحية هادئة بأسلوب الآيفون: الأيقونة تظهر بنعومة بوسط الشاشة، ثم الاسم، وبالأسفل التوقيع.
     val p = remember { Animatable(0f) }
-    LaunchedEffect(Unit) { p.animateTo(1f, tween(2600, easing = androidx.compose.animation.core.LinearEasing)) }
+    LaunchedEffect(Unit) { p.animateTo(1f, tween(1700, easing = androidx.compose.animation.core.LinearEasing)) }
     LaunchedEffect(Unit) {
         if (!UiSound.splashPlayed) {
             var w = 0
@@ -112,70 +112,28 @@ fun SplashScreen() {
             UiSound.splash()
         }
     }
-    val inf = androidx.compose.animation.core.rememberInfiniteTransition(label = "sp")
-    val pulse by inf.animateFloat(
-        0.85f, 1.15f,
-        androidx.compose.animation.core.infiniteRepeatable(tween(1600, easing = androidx.compose.animation.core.FastOutSlowInEasing), androidx.compose.animation.core.RepeatMode.Reverse),
-        label = "pulse",
-    )
     val (violet, magenta, splashBg) = AppIcon.splashColors()
     val compact = isCompact()
-    val box = if (compact) 150.dp else 200.dp
-    val fs = if (compact) 30 else 42
+    val box = if (compact) 132.dp else 168.dp
+    val fs = if (compact) 24 else 32
     fun seg(t: Float, a: Float, b: Float) = ((t - a) / (b - a)).coerceIn(0f, 1f)
     fun ease(x: Float) = 1f - (1f - x) * (1f - x) * (1f - x)
-    Box(Modifier.fillMaxSize().background(splashBg), contentAlignment = Alignment.Center) {
+    val ar = LocalLang.current == "ar"
+    Box(Modifier.fillMaxSize().background(splashBg)) {
         androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-            val t = p.value
-            val g = 0.34f * ease(seg(t, 0.05f, 0.7f)) * (if (t >= 0.95f) pulse else 1f)
-            drawRect(Brush.radialGradient(listOf(violet.copy(alpha = g), Color.Transparent), center = center, radius = size.maxDimension * 0.45f))
+            val g = 0.30f * ease(seg(p.value, 0.0f, 0.6f))
+            drawRect(Brush.radialGradient(listOf(violet.copy(alpha = g), Color.Transparent), center = center, radius = size.maxDimension * 0.42f))
         }
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Box(Modifier.size(box), contentAlignment = Alignment.Center) {
-                androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                    val t = p.value
-                    val c = center
-                    val r = size.minDimension * 0.40f
-                    val draw = ease(seg(t, 0.05f, 0.26f))
-                    val morph = ease(seg(t, 0.42f, 0.60f))
-                    val rr = r * (1f + 0.45f * morph)
-                    if (morph < 1f && draw > 0f) {
-                        drawArc(
-                            Brush.sweepGradient(listOf(violet, magenta, violet), center = c),
-                            startAngle = -90f, sweepAngle = 360f * draw, useCenter = false,
-                            topLeft = androidx.compose.ui.geometry.Offset(c.x - rr, c.y - rr),
-                            size = androidx.compose.ui.geometry.Size(rr * 2, rr * 2),
-                            alpha = 1f - morph,
-                            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 4.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round),
-                        )
-                    }
-                    // زر التشغيل ثم يتقلص إلى نقطة
-                    val tri = seg(t, 0.14f, 0.26f) * (1f - seg(t, 0.32f, 0.40f))
-                    if (tri > 0f) {
-                        val s = r * 0.5f * (1f - 0.3f * seg(t, 0.32f, 0.40f))
-                        val path = androidx.compose.ui.graphics.Path().apply {
-                            moveTo(c.x - s * 0.5f, c.y - s * 0.65f); lineTo(c.x - s * 0.5f, c.y + s * 0.65f); lineTo(c.x + s * 0.75f, c.y); close()
-                        }
-                        drawPath(path, Color.White.copy(alpha = tri))
-                    }
-                    val dot = seg(t, 0.32f, 0.42f) * (1f - seg(t, 0.46f, 0.58f))
-                    if (dot > 0f) {
-                        drawCircle(Brush.radialGradient(listOf(Color.White.copy(alpha = dot), magenta.copy(alpha = 0.7f * dot), Color.Transparent), center = c, radius = r * 0.35f), r * 0.35f, c)
-                    }
-                }
-                Image(
-                    painterResource(AppIcon.res()), null,
-                    Modifier.size(box * 0.78f).graphicsLayer {
-                        val x = seg(p.value, 0.46f, 0.70f)
-                        val back = 1f + 2.2f * Math.pow((x - 1f).toDouble(), 3.0).toFloat() + 1.2f * Math.pow((x - 1f).toDouble(), 2.0).toFloat()
-                        val sc = 0.15f + 0.85f * back
-                        scaleX = sc; scaleY = sc
-                        alpha = (x * 1.6f).coerceIn(0f, 1f)
-                    }.clip(RoundedCornerShape(26.dp)),
-                )
-            }
+        Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            Image(
+                painterResource(AppIcon.res()), null,
+                Modifier.size(box).graphicsLayer {
+                    val x = ease(seg(p.value, 0.0f, 0.5f))
+                    val sc = 0.86f + 0.14f * x
+                    scaleX = sc; scaleY = sc; alpha = x
+                }.clip(RoundedCornerShape(box * 0.225f)),
+            )
             androidx.compose.runtime.CompositionLocalProvider(androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
-                // الاسم كنص واحد (أخف بكثير من حرف لكل عنصر) مع ظهور وتكبير ناعم
                 val name = remember(magenta) {
                     androidx.compose.ui.text.buildAnnotatedString {
                         withStyle(androidx.compose.ui.text.SpanStyle(color = Color.White)) { append("AYHAM ") }
@@ -185,18 +143,19 @@ fun SplashScreen() {
                 androidx.compose.foundation.text.BasicText(
                     name,
                     style = androidx.compose.ui.text.TextStyle(
-                        fontFamily = AppFont, fontSize = (fs + 6).sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                        letterSpacing = 4.sp,
+                        fontFamily = AppFont, fontSize = fs.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, letterSpacing = 3.sp,
                     ),
                     modifier = Modifier.graphicsLayer {
-                        val x = seg(p.value, 0.58f, 0.80f)
-                        alpha = x
-                        val sc = 0.88f + 0.12f * ease(x)
-                        scaleX = sc; scaleY = sc
-                        translationY = (1f - ease(x)) * 14.dp.toPx()
+                        val x = ease(seg(p.value, 0.28f, 0.7f))
+                        alpha = x; translationY = (1f - x) * 10.dp.toPx()
                     },
                 )
             }
+        }
+        Box(
+            Modifier.align(Alignment.BottomCenter).padding(bottom = if (compact) 44.dp else 36.dp).graphicsLayer { alpha = ease(seg(p.value, 0.5f, 0.95f)) * 0.85f },
+        ) {
+            RText(if (ar) "صُنع بكل حُب في الأنبار" else "Made with love in Anbar", if (compact) 14 else 16, Color.White, maxLines = 1)
         }
     }
 }
@@ -1091,7 +1050,6 @@ fun SettingsTab(vm: AppViewModel) {
             Chip(if (ar) "🌅 غروب" else "🌅 Sunset", ThemeState.id == Themes.SUNSET) { vm.changeTheme(Themes.SUNSET) }
             Chip(if (ar) "🌊 محيط" else "🌊 Ocean", ThemeState.id == Themes.OCEAN) { vm.changeTheme(Themes.OCEAN) }
             Chip(if (ar) "✨ ذهب منتصف الليل" else "✨ Midnight Gold", ThemeState.id == Themes.GOLD) { vm.changeTheme(Themes.GOLD) }
-            Chip(if (vm.livePreview) (if (ar) "📺 معاينة حيّة للقنوات: شغّالة" else "📺 Live channel preview: on") else (if (ar) "📺 معاينة حيّة للقنوات: متوقفة" else "📺 Live channel preview: off"), vm.livePreview) { vm.toggleLivePreview() }
             Chip(if (vm.posterTitles) (if (ar) "🏷 اسم العمل على البوستر: شغّال" else "🏷 Title on posters: on") else (if (ar) "🏷 اسم العمل على البوستر: متوقف" else "🏷 Title on posters: off"), vm.posterTitles) { vm.togglePosterTitles() }
             Chip(if (vm.autoSubSync) (if (ar) "🎯 مزامنة الترجمة تلقائيًا: شغّال" else "🎯 Auto subtitle sync: on") else (if (ar) "🎯 مزامنة الترجمة تلقائيًا: متوقف" else "🎯 Auto subtitle sync: off"), vm.autoSubSync) { vm.toggleAutoSubSync() }
             if (XmasSeason.active) Chip(if (vm.snowOn) (if (ar) "❄ الثلج المتساقط: شغّال" else "❄ Falling snow: on") else (if (ar) "❄ الثلج المتساقط: متوقف" else "❄ Falling snow: off"), vm.snowOn) { vm.toggleSnow() }

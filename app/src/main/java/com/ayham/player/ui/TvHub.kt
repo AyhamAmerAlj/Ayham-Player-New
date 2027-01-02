@@ -65,6 +65,9 @@ import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.launch
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.focus.focusRequester
 
 private class HubTab(val tab: Int, val key: String, val icon: ImageVector)
 
@@ -131,6 +134,25 @@ fun HubScreen(vm: AppViewModel, heroItems: List<Item>, rows: List<FeedRowDef>) {
     val slowItem = slow ?: heroItems.firstOrNull()
     val vspec = rememberVerticalPivot(0.10f)
     val state = rememberLazyListState()
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val reqs = remember { HashMap<Long, androidx.compose.ui.focus.FocusRequester>() }
+    val cols = remember { HashMap<Int, Int>() }
+    // الصف السابق قد لا يكون مركَّبًا (خارج الشاشة) فيقفز التركيز للقائمة العلوية؛ لذا نمرّر إليه ثم نركّز عليه صراحةً.
+    val goUp: (Int, Int) -> Unit = { ri, col ->
+        scope.launch {
+            state.scrollToItem(ri - 1)
+            var done = false
+            var n = 0
+            while (!done && n < 12) {
+                androidx.compose.runtime.withFrameNanos { }
+                for (c in listOf(cols[ri - 1] ?: 0, col, 0)) {
+                    val r = reqs[(ri - 1) * 100000L + c] ?: continue
+                    if (runCatching { r.requestFocus() }.getOrDefault(false)) { done = true; break }
+                }
+                n++
+            }
+        }
+    }
 
     Box(Modifier.fillMaxSize().background(C.bg)) {
         HubStage(vm, stageItem, slowItem, listH)
@@ -142,7 +164,7 @@ fun HubScreen(vm: AppViewModel, heroItems: List<Item>, rows: List<FeedRowDef>) {
                 contentPadding = PaddingValues(bottom = 90.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
-                itemsIndexed(rows, key = { _, r -> r.key }) { ri, r -> HubRow(vm, r, first = ri == 0, focusFlow) }
+                itemsIndexed(rows, key = { _, r -> r.key }) { ri, r -> HubRow(vm, r, ri, first = ri == 0, focusFlow, reqs, cols, goUp) }
             }
         }
         XmasBanner(vm.lang == "ar", Modifier.align(Alignment.TopEnd).padding(top = 70.dp, end = 28.dp))
@@ -198,7 +220,10 @@ private fun HubStage(vm: AppViewModel, item: Item?, slowItem: Item?, listH: andr
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun HubRow(vm: AppViewModel, def: FeedRowDef, first: Boolean, focusFlow: MutableStateFlow<Item?>) {
+private fun HubRow(
+    vm: AppViewModel, def: FeedRowDef, ri: Int, first: Boolean, focusFlow: MutableStateFlow<Item?>,
+    reqs: HashMap<Long, androidx.compose.ui.focus.FocusRequester>, cols: HashMap<Int, Int>, goUp: (Int, Int) -> Unit,
+) {
     var loaded by remember(def.key) { mutableStateOf<List<Item>?>(null) }
     LaunchedEffect(def.key) {
         val l = def.loader
@@ -220,7 +245,11 @@ private fun HubRow(vm: AppViewModel, def: FeedRowDef, first: Boolean, focusFlow:
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 itemsIndexed(items, key = { _, it -> it.key }) { idx, it ->
-                    HubTile(vm, it, tileW, tileH, rank = if (ranked) idx + 1 else 0, remain = def.remain, autoFocus = first && idx == 0, focusFlow = focusFlow) { vm.openDetail(it) }
+                    HubTile(vm, it, tileW, tileH, rank = if (ranked) idx + 1 else 0, remain = def.remain, autoFocus = first && idx == 0, focusFlow = focusFlow,
+                        req = reqs.getOrPut(ri * 100000L + idx) { androidx.compose.ui.focus.FocusRequester() },
+                        onFocused = { cols[ri] = idx },
+                        onUp = if (ri > 0) ({ goUp(ri, idx) }) else null,
+                    ) { vm.openDetail(it) }
                 }
             }
         }
@@ -230,12 +259,21 @@ private fun HubRow(vm: AppViewModel, def: FeedRowDef, first: Boolean, focusFlow:
 @Composable
 private fun HubTile(
     vm: AppViewModel, item: Item, w: androidx.compose.ui.unit.Dp, h: androidx.compose.ui.unit.Dp,
-    rank: Int, remain: Boolean, autoFocus: Boolean, focusFlow: MutableStateFlow<Item?>, onClick: () -> Unit,
+    rank: Int, remain: Boolean, autoFocus: Boolean, focusFlow: MutableStateFlow<Item?>,
+    req: androidx.compose.ui.focus.FocusRequester, onFocused: () -> Unit, onUp: (() -> Unit)?, onClick: () -> Unit,
 ) {
     val shape = RoundedCornerShape(16.dp)
     val prog = LocalProgress.current(item.key)
     Column(Modifier.width(w)) {
-        val mod = Modifier.fillMaxWidth().height(h).onFocusChanged { if (it.hasFocus) focusFlow.value = item }
+        val mod = Modifier.fillMaxWidth().height(h)
+            .focusRequester(req)
+            .onPreviewKeyEvent { e ->
+                if (onUp != null && e.key == androidx.compose.ui.input.key.Key.DirectionUp) {
+                    if (e.type == androidx.compose.ui.input.key.KeyEventType.KeyDown) onUp()
+                    true
+                } else false
+            }
+            .onFocusChanged { if (it.hasFocus) { focusFlow.value = item; onFocused() } }
         Focusable(if (autoFocus) mod.autoFocus() else mod, shape, 1.12f, chrome = false, onClick = onClick) { f ->
             Box(
                 Modifier.fillMaxSize()
