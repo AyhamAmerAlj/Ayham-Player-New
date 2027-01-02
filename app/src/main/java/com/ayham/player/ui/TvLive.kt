@@ -5,6 +5,12 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -118,8 +124,16 @@ fun TvLive(vm: AppViewModel) {
     var ambient by remember { mutableStateOf<Color?>(null) }
     LaunchedEffect(item?.image) { ambient = item?.image?.takeIf { it.isNotBlank() }?.let { avgColor(appCtx, it) } }
     val mini = vm.miniItem
+    val nova = !Perf.on
+    var showGuide by remember { mutableStateOf(false) }
     val pick: (Item) -> Unit = { ch ->
-        if (mini != null && mini.id != ch.id) vm.playMini(ch, source) else vm.playLive(ch, source)
+        if (!vm.livePreview && mini != null && mini.id != ch.id) vm.playMini(ch, source) else vm.playLive(ch, source)
+    }
+
+    LaunchedEffect(focusItem?.key, vm.livePreview) {
+        if (!vm.livePreview || !nova) return@LaunchedEffect
+        delay(900)
+        focusItem?.let { if (vm.miniItem?.id != it.id) vm.playMini(it, source) }
     }
 
     // الانتقال برقم القناة (ترتيبها في القائمة الحالية)
@@ -150,8 +164,8 @@ fun TvLive(vm: AppViewModel) {
     val catName = cats.firstOrNull { it.id == sel }?.name.orEmpty()
     val selLabel = when (sel) { "all" -> allL; "fav" -> favL; "recent" -> recL; else -> catName }
     val sideW = if (small) 170.dp else 230.dp
-    val cardW = if (small) 130.dp else 170.dp
-    val cardH = if (small) 96.dp else 120.dp
+    val cardW = if (nova) (if (small) 168.dp else 214.dp) else if (small) 130.dp else 170.dp
+    val cardH = if (nova) (if (small) 104.dp else 134.dp) else if (small) 96.dp else 120.dp
 
     Box(
         Modifier.fillMaxSize().background(Color(0xFF05020B)).onPreviewKeyEvent { e ->
@@ -169,7 +183,7 @@ fun TvLive(vm: AppViewModel) {
         }
         Row(Modifier.fillMaxSize().padding(top = if (small) 14.dp else 24.dp)) {
             // ---------- القائمة الجانبية ----------
-            LazyColumn(
+            if (!nova) LazyColumn(
                 Modifier.width(sideW).fillMaxHeight().background(tc(0x66000000)),
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -181,7 +195,17 @@ fun TvLive(vm: AppViewModel) {
                 itemsIndexed(cats, key = { _, c -> c.id }) { _, c -> SideChip(c.name, sel == c.id && !searching, null) { sel = c.id; q = ""; showSearch = false } }
             }
 
-            Column(Modifier.weight(1f).fillMaxHeight().padding(start = 22.dp, end = 30.dp)) {
+            Column(Modifier.weight(1f).fillMaxHeight().padding(start = if (nova) 40.dp else 22.dp, end = 30.dp)) {
+                if (nova) {
+                    val tabShape = RoundedCornerShape(50)
+                    LazyRow(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(end = 20.dp)) {
+                        item(key = "_search") { PillTab(t("search"), showSearch, Icons.Filled.Search) { showSearch = !showSearch; if (!showSearch) q = "" } }
+                        item(key = "_fav") { PillTab(favL, sel == "fav" && !searching, Icons.Filled.Favorite) { sel = "fav"; q = ""; showSearch = false } }
+                        item(key = "_recent") { PillTab(recL, sel == "recent" && !searching, Icons.Filled.History) { sel = "recent"; q = ""; showSearch = false } }
+                        item(key = "_all") { PillTab(allL, sel == "all" && !searching, Icons.Filled.GridView) { sel = "all"; q = ""; showSearch = false } }
+                        itemsIndexed(cats, key = { _, c -> c.id }) { _, c -> PillTab(c.name, sel == c.id && !searching, null) { sel = c.id; q = ""; showSearch = false } }
+                    }
+                }
                 // ---------- لوحة المعلومات ----------
                 Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(18.dp)) {
                     Crossfade(targetState = item?.image.orEmpty(), modifier = Modifier.size(if (small) 84.dp else 124.dp), animationSpec = tween(300), label = "liveLogo") { url ->
@@ -230,6 +254,12 @@ fun TvLive(vm: AppViewModel) {
                                         RText(t("my_list"), 14, Color.White, bold = true, maxLines = 1)
                                     }
                                 }
+                                if (nova) Focusable(shape = RoundedCornerShape(24.dp), focusScale = 1.06f, onClick = { showGuide = true }) { f ->
+                                    Row(Modifier.clip(RoundedCornerShape(24.dp)).background(if (f) tc(0x558B5CF6) else tc(0x33FFFFFF)).padding(horizontal = 14.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Icon(Icons.Filled.History, null, tint = Color.White, modifier = Modifier.size(17.dp))
+                                        RText(if (ar) "الدليل" else "Guide", 14, Color.White, bold = true, maxLines = 1)
+                                    }
+                                }
                                 Focusable(shape = RoundedCornerShape(24.dp), focusScale = 1.06f, onClick = { vm.openMulti(item) }) { f ->
                                     Row(Modifier.clip(RoundedCornerShape(24.dp)).background(if (f) tc(0x558B5CF6) else tc(0x33FFFFFF)).padding(horizontal = 14.dp, vertical = 7.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                         Icon(Icons.Filled.GridView, null, tint = Color.White, modifier = Modifier.size(17.dp))
@@ -276,7 +306,32 @@ fun TvLive(vm: AppViewModel) {
                             Modifier.width(cardW).height(cardH).onFocusChanged { f -> if (f.hasFocus) { focusItem = ch; vm.liveFocusKey = ch.key } }.then(if ((initFocus && i == 0 && !showSearch) || (restoreKey == ch.key)) Modifier.autoFocus().also { LaunchedEffect(Unit) { delay(300); restoreKey = null } } else Modifier),
                             shape, 1.05f, onLongClick = { vm.toggle("fav", ch) }, onClick = { pick(ch) },
                         ) { f ->
-                            Column(
+                            if (nova) Box(
+                                Modifier.fillMaxSize().clip(RoundedCornerShape(16.dp))
+                                    .background(Brush.verticalGradient(if (f) listOf(tc(0xFF3A2C63), tc(0xFF1E1538)) else listOf(tc(0xFF1C1433), tc(0xFF110B22))))
+                                    .then(if (f) Modifier.border(3.dp, Color.White, RoundedCornerShape(16.dp)) else Modifier.border(1.dp, tc(0x22FFFFFF), RoundedCornerShape(16.dp))),
+                            ) {
+                                if (ch.image.isBlank()) RText(ch.name.take(1), 30, C.primaryLight, bold = true, modifier = Modifier.align(Alignment.Center))
+                                Img(ch.image, Modifier.align(Alignment.Center).fillMaxHeight(0.56f).fillMaxWidth(0.7f).padding(bottom = 14.dp), ContentScale.Fit, 200, 200)
+                                Row(Modifier.align(Alignment.TopStart).padding(7.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    Box(Modifier.size(7.dp).clip(CircleShape).background(C.danger))
+                                    if (ql != null) Box(Modifier.clip(RoundedCornerShape(4.dp)).background(tc(0xCC6D28D9)).padding(horizontal = 5.dp)) { RText(ql, 9, Color.White, bold = true) }
+                                }
+                                Row(Modifier.align(Alignment.TopEnd).padding(7.dp), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
+                                    if (mini?.id == ch.id) Box(Modifier.clip(RoundedCornerShape(4.dp)).background(C.danger).padding(horizontal = 5.dp)) { RText("▶", 9, Color.White, bold = true) }
+                                    if (fav) Icon(Icons.Filled.Favorite, null, tint = C.accent, modifier = Modifier.size(14.dp))
+                                }
+                                Column(Modifier.align(Alignment.BottomStart).fillMaxWidth().background(Brush.verticalGradient(listOf(Color.Transparent, tc(0xCC000000)))).padding(horizontal = 9.dp, vertical = 6.dp)) {
+                                    BodyText(ch.name, 12, Color.White, bold = true, maxLines = 1)
+                                    if (f && cur != null && item?.key == ch.key) {
+                                        BodyText(cur.title, 11, tc(0xFFC4B5FD), maxLines = 1)
+                                        val fr = ((nowS - cur.start).toFloat() / (cur.end - cur.start).coerceAtLeast(1)).coerceIn(0f, 1f)
+                                        Box(Modifier.padding(top = 3.dp).fillMaxWidth().height(3.dp).clip(RoundedCornerShape(2.dp)).background(tc(0x33FFFFFF))) {
+                                            Box(Modifier.fillMaxWidth(fr).fillMaxHeight().background(C.accent))
+                                        }
+                                    }
+                                }
+                            } else Column(
                                 Modifier.fillMaxSize().clip(shape).background(if (f) C.surfaceHi else C.surface)
                                     .border(if (f) 2.dp else 0.dp, if (f) tc(0xFFA78BFA) else Color.Transparent, shape).padding(8.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -296,6 +351,7 @@ fun TvLive(vm: AppViewModel) {
                 }
             }
         }
+        if (showGuide) LiveGuide(vm, list.take(12), ar, onPick = { showGuide = false; pick(it) }, onClose = { showGuide = false })
         if (typed.isNotEmpty()) {
             Box(Modifier.align(Alignment.TopCenter).padding(top = 30.dp).clip(RoundedCornerShape(16.dp)).background(tc(0xDD1B0B3A)).border(1.dp, tc(0xFFA78BFA), RoundedCornerShape(16.dp)).padding(horizontal = 26.dp, vertical = 8.dp)) {
                 RText(typed, 38, Color.White, bold = true)
@@ -314,6 +370,87 @@ private fun SideChip(label: String, selected: Boolean, icon: androidx.compose.ui
         ) {
             if (icon != null) Icon(icon, null, tint = Color.White, modifier = Modifier.size(16.dp))
             RText(label, 14, Color.White, bold = selected || f, maxLines = 1)
+        }
+    }
+}
+
+@Composable
+private fun PillTab(label: String, selected: Boolean, icon: androidx.compose.ui.graphics.vector.ImageVector?, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(50)
+    Focusable(Modifier, shape, 1.06f, chrome = false, onClick = onClick) { f ->
+        Row(
+            Modifier.clip(shape).background(if (f) Color.White else if (selected) tc(0x887C3AED) else tc(0x26FFFFFF)).padding(horizontal = 16.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp),
+        ) {
+            if (icon != null) Icon(icon, null, tint = if (f) Color.Black else Color.White, modifier = Modifier.size(16.dp))
+            RText(label, 14, if (f) Color.Black else Color.White, bold = selected || f, maxLines = 1)
+        }
+    }
+}
+
+/** دليل البرامج: القنوات عموديًا والوقت أفقيًا (٣ ساعات). يعمل إذا كان المزوّد يعطي بيانات البرامج. */
+@Composable
+private fun LiveGuide(vm: AppViewModel, chans: List<Item>, ar: Boolean, onPick: (Item) -> Unit, onClose: () -> Unit) {
+    val nowS = remember { System.currentTimeMillis() / 1000 }
+    val t0 = remember { nowS - (nowS % 1800) }
+    val t1 = t0 + 3 * 3600
+    val dpMin = 3.6f
+    var data by remember { mutableStateOf<Map<String, List<EpgEntry>>>(emptyMap()) }
+    LaunchedEffect(chans.map { it.id }) {
+        val m = mutableMapOf<String, List<EpgEntry>>()
+        chans.forEach { c ->
+            m[c.id] = runCatching { vm.epg(c.id) }.getOrDefault(emptyList())
+            data = m.toMap()
+        }
+    }
+    androidx.compose.ui.window.Dialog(onDismissRequest = onClose, properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false)) {
+        CompositionLocalProvider(LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr) {
+            Column(Modifier.fillMaxSize().background(tc(0xF2070311)).padding(horizontal = 28.dp, vertical = 20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                RText(if (ar) "دليل البرامج" else "Program guide", 24, Color.White, bold = true)
+                val scroll = androidx.compose.foundation.rememberScrollState()
+                Row {
+                    Spacer(Modifier.width(150.dp))
+                    Row(Modifier.weight(1f).horizontalScroll(scroll, enabled = false)) {
+                        for (i in 0 until 6) Box(Modifier.width((30 * dpMin).dp)) { BodyText(hm(t0 + i * 1800L), 12, C.textDim) }
+                    }
+                }
+                Column(Modifier.fillMaxWidth().weight(1f).verticalScroll(androidx.compose.foundation.rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    chans.forEachIndexed { ci, c ->
+                        val es = data[c.id].orEmpty().filter { it.end > t0 && it.start < t1 }
+                        Row(Modifier.fillMaxWidth().height(52.dp)) {
+                            Row(Modifier.width(150.dp).fillMaxHeight().padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                                BodyText(c.name, 13, Color.White, bold = true, maxLines = 2)
+                            }
+                            Box(Modifier.weight(1f).fillMaxHeight().horizontalScroll(scroll)) {
+                                Box(Modifier.fillMaxHeight().width((180 * dpMin).dp)) {
+                                    if (es.isEmpty()) {
+                                        Focusable(Modifier.fillMaxSize().then(if (ci == 0) Modifier.autoFocus() else Modifier), RoundedCornerShape(10.dp), 1.02f, chrome = false, onClick = { onPick(c) }) { f ->
+                                            Box(Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp)).background(if (f) Color.White else tc(0x22FFFFFF)).padding(horizontal = 12.dp), contentAlignment = Alignment.CenterStart) {
+                                                BodyText(if (data.containsKey(c.id)) (if (ar) "لا توجد بيانات برامج لهذه القناة" else "No program data") else "…", 12, if (f) Color.Black else C.textDim, maxLines = 1)
+                                            }
+                                        }
+                                    } else es.forEachIndexed { ei, e ->
+                                        val st = maxOf(e.start, t0); val en = minOf(e.end, t1)
+                                        val x = ((st - t0) / 60f * dpMin).dp
+                                        val w = (((en - st) / 60f * dpMin) - 3f).coerceAtLeast(24f).dp
+                                        val live = e.start <= nowS && e.end > nowS
+                                        Focusable(Modifier.offset(x = x).width(w).fillMaxHeight().then(if (ci == 0 && ei == 0) Modifier.autoFocus() else Modifier), RoundedCornerShape(10.dp), 1.02f, chrome = false, onClick = { onPick(c) }) { f ->
+                                            Column(
+                                                Modifier.fillMaxSize().clip(RoundedCornerShape(10.dp))
+                                                    .background(if (f) Color.White else if (live) tc(0xAA7C3AED) else tc(0x2AFFFFFF)).padding(horizontal = 10.dp, vertical = 5.dp),
+                                                verticalArrangement = Arrangement.Center,
+                                            ) {
+                                                BodyText(e.title, 13, if (f) Color.Black else Color.White, bold = true, maxLines = 1)
+                                                BodyText(hm(e.start) + " - " + hm(e.end), 11, if (f) Color(0xFF444444) else C.textDim, maxLines = 1)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

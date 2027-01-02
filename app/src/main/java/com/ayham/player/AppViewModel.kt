@@ -228,6 +228,8 @@ class AppViewModel(app: Application) : AndroidViewModel(app) {
     fun changeSaverMin(v: Int) { saverMin = v; store.saverMin = v }
     var saverOn by mutableStateOf(false)
     var snowOn by mutableStateOf(store.snowOn)
+    var livePreview by mutableStateOf(store.livePreview)
+    fun toggleLivePreview() { livePreview = !livePreview; store.livePreview = livePreview }
     var posterTitles by mutableStateOf(store.posterTitles.also { com.ayham.player.ui.PosterTitles.on = it })
     fun togglePosterTitles() { posterTitles = !posterTitles; store.posterTitles = posterTitles; com.ayham.player.ui.PosterTitles.on = posterTitles }
     var autoSubSync by mutableStateOf(store.autoSubSync)

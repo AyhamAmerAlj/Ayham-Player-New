@@ -34,6 +34,9 @@ class Store(private val ctx: Context) {
     var posterTitles: Boolean
         get() = gsp.getBoolean("poster_titles", true)
         set(v) { gsp.edit().putBoolean("poster_titles", v).apply() }
+    var livePreview: Boolean
+        get() = gsp.getBoolean("live_preview", false)
+        set(v) { gsp.edit().putBoolean("live_preview", v).apply() }
     var autoSubSync: Boolean
         get() = gsp.getBoolean("auto_sub_sync", true)
         set(v) { gsp.edit().putBoolean("auto_sub_sync", v).apply() }
