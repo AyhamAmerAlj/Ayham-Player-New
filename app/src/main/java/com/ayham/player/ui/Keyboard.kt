@@ -160,94 +160,74 @@ fun AyhamKeyboard(
     }
     fun finish() { Kbd.remember(text); onDone(); onClose() }
 
+    val ar0 = lang == "ar"
+    val keys = when { symbols -> "1234567890@#_&-+()/*\":;!?%=.,~"; ar -> "ابتثجحخدذرزسشصضطظعغفقكلمنهويىءةؤئأإآ0123456789"; else -> "abcdefghijklmnopqrstuvwxyz0123456789" }
     Dialog(
         onDismissRequest = onClose,
         properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
-            Box(Modifier.fillMaxSize().background(tc(0x99000000)), contentAlignment = Alignment.BottomCenter) {
+        Box(Modifier.fillMaxSize().background(tc(0xCC000000)), contentAlignment = Alignment.Center) {
+            CompositionLocalProvider(LocalLayoutDirection provides (if (ar0) LayoutDirection.Rtl else LayoutDirection.Ltr)) {
                 Column(
-                    Modifier.widthIn(max = 820.dp).fillMaxWidth()
-                        .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
-                        .background(Brush.verticalGradient(listOf(tc(0xF2120B24), tc(0xFA0B0616))))
-                        .border(1.dp, tc(0x338B5CF6), RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    Modifier.widthIn(max = 420.dp).fillMaxWidth().padding(12.dp)
+                        .clip(RoundedCornerShape(20.dp)).feedGlass(RoundedCornerShape(20.dp), false).padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
                 ) {
-                    // ---- الحقل ----
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(tc(0x33000000))
-                            .border(1.dp, tc(0x558B5CF6), RoundedCornerShape(14.dp)).padding(horizontal = 14.dp, vertical = 8.dp),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    ) {
-                        Icon(Icons.Filled.Search, null, tint = C.primaryLight, modifier = Modifier.padding(end = 2.dp))
-                        Column(Modifier.weight(1f)) {
-                            RText(label, 12, C.textDim, maxLines = 1)
-                            CompositionLocalProvider(LocalLayoutDirection provides (if (lang == "ar") LayoutDirection.Rtl else LayoutDirection.Ltr)) {
-                                RText(
-                                    (if (password) "•".repeat(text.length) else text) + "▏",
-                                    20, Color.White, bold = true, maxLines = 1,
-                                    modifier = Modifier.fillMaxWidth(),
-                                )
-                            }
-                        }
-                        KeyTile(Modifier.width(70.dp).height(32.dp), if (lang == "ar") "مسح" else "Clear", soft = true, sound = 2) { text = ""; onChange("") }
+                    val shape = RoundedCornerShape(14.dp)
+                    Box(Modifier.fillMaxWidth().height(46.dp).clip(shape).background(tc(0x33000000)).padding(horizontal = 16.dp), contentAlignment = Alignment.CenterStart) {
+                        if (text.isEmpty()) RText(label, 17, C.textDim, maxLines = 1)
+                        else RText((if (password) "\u2022".repeat(text.length) else text) + "\u258F", 20, Color.White, bold = true, maxLines = 1)
                     }
-                    // ---- اقتراحات من آخر ما كتبته ----
-                    val sugg = remember(text, Kbd.recent) {
-                        Kbd.recent.filter { text.isBlank() || (it.startsWith(text, true) && !it.equals(text, true)) }.take(6)
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        KbKey("\u2715", Modifier.weight(1f)) { text = ""; onChange("") }
+                        KbKey("\u232B", Modifier.weight(1f)) { del() }
+                        KbKey(if (ar0) "\u0645\u0633\u0627\u0641\u0629" else "space", Modifier.weight(1.6f)) { put(" ") }
+                        KbKey(if (symbols) "ABC" else "123", Modifier.weight(1f)) { symbols = !symbols }
+                        KbKey(if (ar) "EN" else "\u0639", Modifier.weight(1f)) { ar = !ar; symbols = false }
                     }
-                    if (!password && sugg.isNotEmpty()) {
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            items(sugg, key = { it }) { s ->
-                                KeyTile(Modifier.height(30.dp), s, soft = true) { text = s; onChange(s) }
-                            }
-                        }
-                    }
-                    // ---- الأحرف ----
-                    if (symbols) {
-                        val rows = listOf("1234567890", "@#\$_&-+()/", "*\"':;!?%=", ".,،؟~^[]{}")
-                        rows.forEach { r ->
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                r.forEach { c -> KeyTile(Modifier.weight(1f).height(keyH), c.toString()) { put(c.toString()) } }
-                            }
-                        }
-                    } else {
-                        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            "1234567890".forEach { c -> KeyTile(Modifier.weight(1f).height(keyH - 4.dp), c.toString(), soft = true) { put(c.toString()) } }
-                        }
-                        val rows = when {
-                            ar && Kbd.abc -> AR_ABC
-                            ar -> AR_STD
-                            Kbd.abc -> EN_ABC
-                            else -> EN_STD
-                        }
-                        rows.forEachIndexed { ri, r ->
-                            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                                if (ri == 2 && !ar) KeyTile(Modifier.weight(1.4f).height(keyH), "⇧", accent = shift, sound = 1) { shift = !shift }
-                                r.forEachIndexed { ci, c ->
-                                    val ch = if (!ar && shift) c.uppercaseChar().toString() else c.toString()
-                                    KeyTile(Modifier.weight(1f).height(keyH), ch, autoFocus = ri == 1 && ci == 3) { put(ch) }
+                    CompositionLocalProvider(LocalLayoutDirection provides (if (ar && !symbols) LayoutDirection.Rtl else LayoutDirection.Ltr)) {
+                        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            keys.chunked(6).forEachIndexed { ri, row ->
+                                Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    row.forEachIndexed { ci, c -> KbKey(c.toString(), Modifier.weight(1f), first = ri == 0 && ci == 0, flat = true) { put(c.toString()) } }
+                                    repeat(6 - row.length) { Box(Modifier.weight(1f)) }
                                 }
-                                if (ri == 2) KeyTile(Modifier.weight(1.4f).height(keyH), "⌫", soft = true, sound = 2, onLong = { delWord() }) { del() }
+                            }
+                            if (!ar && !symbols) Row(horizontalArrangement = Arrangement.spacedBy(2.dp)) {
+                                KbKey("@", Modifier.weight(1f), flat = true) { put("@") }
+                                KbKey(".", Modifier.weight(1f), flat = true) { put(".") }
+                                KbKey("_", Modifier.weight(1f), flat = true) { put("_") }
+                                KbKey("-", Modifier.weight(1f), flat = true) { put("-") }
+                                KbKey(".com", Modifier.weight(2f), flat = true) { put(".com") }
                             }
                         }
-                        if (ar) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            AR_EXTRA.forEach { c -> KeyTile(Modifier.weight(1f).height(keyH - 4.dp), c, soft = true) { put(c) } }
+                    }
+                    val sugg = remember(text, Kbd.recent) {
+                        Kbd.recent.filter { text.isBlank() || (it.startsWith(text, true) && !it.equals(text, true)) }.take(3)
+                    }
+                    if (!password) sugg.forEach { s2 ->
+                        Focusable(Modifier.fillMaxWidth(), RoundedCornerShape(10.dp), 1.02f, chrome = false, onClick = { text = s2; onChange(s2) }) { f ->
+                            Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (f) Color.White.copy(alpha = 0.16f) else Color.Transparent).padding(horizontal = 10.dp, vertical = 7.dp)) {
+                                BodyText(s2, 14, if (f) Color.White else Color(0xFFD0D0D0), bold = f, maxLines = 1)
+                            }
                         }
                     }
-                    // ---- الصف السفلي ----
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        KeyTile(Modifier.weight(1.3f).height(keyH), if (symbols) "ABC" else "123", soft = true, sound = 1) { symbols = !symbols }
-                        KeyTile(Modifier.weight(1.3f).height(keyH), if (ar) "EN" else "ع", soft = true, sound = 1) { ar = !ar; symbols = false }
-                        KeyTile(Modifier.weight(4f).height(keyH), if (lang == "ar") "مسافة" else "space", sound = 3) { put(" ") }
-                        KeyTile(Modifier.weight(1.3f).height(keyH), ".com", soft = true) { put(".com") }
-                        if (symbols) KeyTile(Modifier.weight(1f).height(keyH), "⌫", soft = true, sound = 2, onLong = { delWord() }) { del() }
-                        KeyTile(Modifier.weight(2f).height(keyH), if (search) (if (lang == "ar") "بحث" else "Search") else (if (lang == "ar") "تم" else "Done"), accent = true, sound = 1) { finish() }
-                    }
+                    KbKey(if (search) (if (ar0) "\u0628\u062D\u062B" else "Search") else (if (ar0) "\u062A\u0645" else "Done"), Modifier.fillMaxWidth(), accent = true) { finish() }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun KbKey(label: String, modifier: Modifier, first: Boolean = false, flat: Boolean = false, accent: Boolean = false, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(10.dp)
+    Focusable(if (first) modifier.autoFocus() else modifier, shape, 1.08f, chrome = false, onClick = { UiSound.key(0); onClick() }) { f ->
+        Box(
+            Modifier.fillMaxWidth().height(if (flat) 40.dp else 38.dp).clip(shape)
+                .background(if (f) Color.White else if (accent) C.accent else if (flat) Color.Transparent else Color.White.copy(alpha = 0.10f)),
+            contentAlignment = Alignment.Center,
+        ) { RText(label, if (label.length > 2) 13 else 18, if (f || accent) Color.Black else Color.White, bold = true, maxLines = 1) }
     }
 }
 

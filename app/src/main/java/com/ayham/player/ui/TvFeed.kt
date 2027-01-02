@@ -92,7 +92,7 @@ fun Modifier.feedGlass(shape: androidx.compose.ui.graphics.Shape, focused: Boole
 @Composable
 fun rememberVerticalPivot(frac: Float): BringIntoViewSpec = remember(frac) {
     object : BringIntoViewSpec {
-        override val scrollAnimationSpec: androidx.compose.animation.core.AnimationSpec<Float> = tween(150, easing = FastOutSlowInEasing)
+        override val scrollAnimationSpec: androidx.compose.animation.core.AnimationSpec<Float> = tween(90, easing = FastOutSlowInEasing)
         override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
             val target = containerSize * frac
             return if (size > containerSize * 0.18f) {

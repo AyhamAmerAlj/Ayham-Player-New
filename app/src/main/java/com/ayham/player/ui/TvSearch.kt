@@ -59,8 +59,8 @@ fun TvSearch(vm: AppViewModel) {
         res = r.second + r.third + r.first
     }
     LaunchedEffect(q) {
-        delay(1800)
-        if (q.trim().length >= 3) { vm.store.addQuery(q); recentQ = vm.store.recentQueries() }
+        delay(1200)
+        if (q.trim().length >= 2) { vm.store.addQuery(q); recentQ = vm.store.recentQueries() }
     }
     val searching = q.trim().length >= 2
     val idle = remember(vm.history) {
@@ -69,12 +69,12 @@ fun TvSearch(vm: AppViewModel) {
     }
     val shown = if (searching) res else idle.ifEmpty { vm.recent }
     val live = res.filter { it.kind == Kind.LIVE }
-    val open: (Item) -> Unit = { it -> if (it.kind == Kind.LIVE) vm.playLive(it, LiveSource(favs = live)) else vm.openDetail(it) }
+    val open: (Item) -> Unit = { it -> if (q.trim().length >= 2) vm.store.addQuery(q); if (it.kind == Kind.LIVE) vm.playLive(it, LiveSource(favs = live)) else vm.openDetail(it) }
     val sW = LocalConfiguration.current.screenWidthDp
     val keyW = 290
     val cardW = ((sW - keyW - 36 * 2 - 28 - 14 * 2) / 3f).coerceAtLeast(120f).dp
     val vspec = rememberVerticalPivot(0.32f)
-    val sugg: List<String> = if (searching) res.map { it.name }.distinct().take(5) else recentQ.take(5)
+    val sugg: List<String> = if (searching) res.map { it.name }.distinct().take(5) else recentQ.take(8)
 
     CompositionLocalProvider(LocalLayoutDirection provides (if (ar) LayoutDirection.Rtl else LayoutDirection.Ltr)) {
         Row(Modifier.fillMaxSize().padding(horizontal = 36.dp).padding(bottom = 16.dp), horizontalArrangement = Arrangement.spacedBy(28.dp)) {
@@ -104,6 +104,14 @@ fun TvSearch(vm: AppViewModel) {
                     }
                 }
                 Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    if (!searching && recentQ.isNotEmpty()) Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+                        RText(if (ar) "عمليات البحث السابقة" else "Recent searches", 12, C.textDim, bold = true, maxLines = 1)
+                        Focusable(Modifier, RoundedCornerShape(8.dp), 1.05f, chrome = false, onClick = { vm.store.clearQueries(); recentQ = emptyList() }) { f ->
+                            Box(Modifier.clip(RoundedCornerShape(8.dp)).background(if (f) Color.White else Color.Transparent).padding(horizontal = 6.dp, vertical = 1.dp)) {
+                                RText(if (ar) "مسح" else "Clear", 12, if (f) Color.Black else Color(0xFFFF8A8A), bold = true, maxLines = 1)
+                            }
+                        }
+                    }
                     sugg.forEach { s ->
                         Focusable(Modifier.fillMaxWidth(), RoundedCornerShape(10.dp), 1.02f, chrome = false, onClick = { q = s }) { f ->
                             Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(10.dp)).background(if (f) Color.White.copy(alpha = 0.16f) else Color.Transparent).padding(horizontal = 10.dp, vertical = 7.dp)) {

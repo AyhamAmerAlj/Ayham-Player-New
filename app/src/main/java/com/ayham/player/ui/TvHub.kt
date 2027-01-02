@@ -125,13 +125,15 @@ fun HubScreen(vm: AppViewModel, heroItems: List<Item>, rows: List<FeedRowDef>) {
     val sH = LocalConfiguration.current.screenHeightDp
     val listH = (sH * 0.47f).dp
     val focusFlow = remember { MutableStateFlow<Item?>(null) }
-    val focused by remember { focusFlow.debounce(170) }.collectAsState(null)
-    val stageItem = focused ?: heroItems.firstOrNull()
+    val now by focusFlow.collectAsState()
+    val slow by remember { focusFlow.debounce(120) }.collectAsState(null)
+    val stageItem = now ?: heroItems.firstOrNull()
+    val slowItem = slow ?: heroItems.firstOrNull()
     val vspec = rememberVerticalPivot(0.10f)
     val state = rememberLazyListState()
 
     Box(Modifier.fillMaxSize().background(C.bg)) {
-        HubStage(vm, stageItem, listH)
+        HubStage(vm, stageItem, slowItem, listH)
         HubTopBar(vm, Modifier.align(Alignment.TopCenter))
         CompositionLocalProvider(LocalBringIntoViewSpec provides vspec) {
             LazyColumn(
@@ -149,16 +151,20 @@ fun HubScreen(vm: AppViewModel, heroItems: List<Item>, rows: List<FeedRowDef>) {
 
 /** المسرح: خلفية ضخمة من فن العمل المركَّز عليه (تتغير بانتقال ناعم بعد توقف التنقل) + معلوماته. */
 @Composable
-private fun HubStage(vm: AppViewModel, item: Item?, listH: androidx.compose.ui.unit.Dp) {
+private fun HubStage(vm: AppViewModel, item: Item?, slowItem: Item?, listH: androidx.compose.ui.unit.Dp) {
     val ar = vm.lang == "ar"
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val d by produceState<Details?>(null, item?.key) {
-        value = item?.let { runCatching { if (it.kind == Kind.SERIES) vm.seriesInfo(it).details else vm.movieDetails(it) }.getOrNull() }
+    val d0 by produceState<Details?>(null, slowItem?.key) {
+        value = slowItem?.let { runCatching { if (it.kind == Kind.SERIES) vm.seriesInfo(it).details else vm.movieDetails(it) }.getOrNull() }
     }
-    val art by produceState<TmdbArt?>(null, item?.key) { value = item?.let { vm.art(it) } }
-    val url = art?.backdrop?.takeIf { it.isNotBlank() } ?: d?.backdrop?.takeIf { it.isNotBlank() } ?: item?.image.orEmpty()
+    val art0 by produceState<TmdbArt?>(null, slowItem?.key) { value = slowItem?.let { vm.art(it) } }
+    val synced = item != null && slowItem?.key == item.key
+    val d = if (synced) d0 else null
+    val art = if (synced) art0 else null
+    var lastUrl by remember { mutableStateOf("") }
+    val url = (art?.backdrop?.takeIf { it.isNotBlank() } ?: d?.backdrop?.takeIf { it.isNotBlank() } ?: slowItem?.image.orEmpty()).also { if (it.isNotBlank()) lastUrl = it }
     Box(Modifier.fillMaxSize()) {
-        Crossfade(url, animationSpec = tween(420), label = "hubbg", modifier = Modifier.fillMaxSize()) { u ->
+        Crossfade(url, animationSpec = tween(220), label = "hubbg", modifier = Modifier.fillMaxSize()) { u ->
             if (u.isNotBlank()) Img(u, Modifier.fillMaxSize(), w = 1280, h = 720)
         }
         val side = listOf(C.bg.copy(alpha = 0.94f), C.bg.copy(alpha = 0.55f), Color.Transparent)
@@ -233,7 +239,6 @@ private fun HubTile(
         Focusable(if (autoFocus) mod.autoFocus() else mod, shape, 1.12f, chrome = false, onClick = onClick) { f ->
             Box(
                 Modifier.fillMaxSize()
-                    .then(if (f) Modifier.shadow(22.dp, shape, ambientColor = C.accent, spotColor = C.accent) else Modifier)
                     .clip(shape).background(C.surface)
                     .then(if (f) Modifier.border(3.dp, Color.White, shape) else Modifier),
             ) {
