@@ -66,6 +66,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.launch
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.focus.focusRequester
 
@@ -147,7 +149,7 @@ fun HubScreen(vm: AppViewModel, heroItems: List<Item>, rows: List<FeedRowDef>) {
                 androidx.compose.runtime.withFrameNanos { }
                 for (c in listOf(cols[ri - 1] ?: 0, col, 0)) {
                     val r = reqs[(ri - 1) * 100000L + c] ?: continue
-                    if (runCatching { r.requestFocus() }.getOrDefault(false)) { done = true; break }
+                    if (runCatching { r.requestFocus() }.isSuccess) { done = true; break }
                 }
                 n++
             }
