@@ -2,8 +2,9 @@ package com.ayham.player.data
 
 /** ما الجديد في التحديث: يُحدَّث النص مع كل إصدار. يظهر مرة واحدة لكل إصدار ويمكن إغلاقه. */
 object WhatsNew {
-    const val id = "316"
+    const val id = "317"
     val ar = listOf(
+        "🎬 صفحة الفيلم والمسلسل بتصميم سينمائي جديد: خلفية بفن العمل وبلون البوستر، شعار العنوان، حلقة تقييم، وتبويبات (الحلقات / التفاصيل / مشابه) مع بطاقات حلقات عريضة وتقدّم المشاهدة",
         "🌠 هوية 2027 الجديدة للتلفاز: خلفية حية تتغير لفن العمل المركَّز عليه، ومعلومات العمل (القصة والتقييم والبطولة)، وبلاطات بوسترات كبيرة متوهجة، وشريط علوي للأقسام، وثيم «نوفا 2027»",
         "🔊 صوت نقر وتنقل جديد «نوفا 2027» (يمكن تغييره من الإعدادات) وإعدادات بتصميم جديد",
         "🎯 مزامنة تلقائية للترجمة: عند إضافة ترجمة يحلّل التطبيق كلام الفيلم من الصوت ويطابقه مع أوقات الترجمة ويضبط التأخير بدقة عالية (بعد دقيقتين من التشغيل). اختيارية من الإعدادات، وزر «مزامنة الترجمة تلقائيًا الآن» داخل قائمة الترجمة",
@@ -87,6 +88,7 @@ object WhatsNew {
         "تقييمات متعددة وبحث ذكي بالجملة ووصف القصة",
     )
     val en = listOf(
+        "🎬 New cinematic movie and series page: backdrop art tinted by the poster colour, title logo, rating ring, and tabs (Episodes / Details / More like this) with wide episode cards and watch progress",
         "🌠 New 2027 identity for TV: a live backdrop that follows the focused title, info (plot, rating, cast), large glowing poster tiles, a top section bar and the \"Nova 2027\" theme",
         "🔊 New \"Nova 2027\" click and navigation sounds (changeable in Settings) and a redesigned Settings screen",
         "🎯 Automatic subtitle sync: when you add a subtitle, the app analyses the speech in the audio, matches it to the subtitle timing and sets the delay accurately (after about 2 minutes of playback). Optional in Settings, plus an \"Auto-sync subtitles now\" button in the subtitle menu",
