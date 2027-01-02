@@ -17,12 +17,12 @@ object UiSound {
     @Volatile var enabled = true
     @Volatile var splashPlayed = false
     private var pool: SoundPool? = null
-    private val idMove = IntArray(3)
-    private val idClick = IntArray(3)
+    private val idMove = IntArray(4)
+    private val idClick = IntArray(4)
     @Volatile var pack = 0
     private var ready = 0
     private var idSplash = 0
-    private const val TOTAL = 11
+    private const val TOTAL = 13
     private val idKey = IntArray(4)
     private var idCinema = 0
     private var last = 0L
@@ -36,10 +36,10 @@ object UiSound {
             val p = SoundPool.Builder().setMaxStreams(3).setAudioAttributes(attrs).build()
             p.setOnLoadCompleteListener { _, _, st -> if (st == 0) ready++ }
             val dir = File(ctx.cacheDir, "uisnd").apply { mkdirs() }
-            for (k in 0..2) {
+            for (k in 0..3) {
                 val (m, c) = packs(k)
-                val fm = File(dir, "move_p${k}_v2.wav").also { if (!it.exists()) it.writeBytes(wav(m)) }
-                val fc = File(dir, "click_p${k}_v2.wav").also { if (!it.exists()) it.writeBytes(wav(c)) }
+                val fm = File(dir, "move_p${k}_v3.wav").also { if (!it.exists()) it.writeBytes(wav(m)) }
+                val fc = File(dir, "click_p${k}_v3.wav").also { if (!it.exists()) it.writeBytes(wav(c)) }
                 idMove[k] = p.load(fm.path, 1)
                 idClick[k] = p.load(fc.path, 1)
             }
@@ -153,12 +153,13 @@ object UiSound {
         return out
     }
 
-    fun move() { if (enabled && ready >= TOTAL && gate(55)) pool?.play(idMove[pack.coerceIn(0, 2)], 0.5f, 0.5f, 1, 0, 1f) }
-    fun click() { if (enabled && ready >= TOTAL && gate(90)) pool?.play(idClick[pack.coerceIn(0, 2)], 0.7f, 0.7f, 1, 0, 1f) }
+    fun move() { if (enabled && ready >= TOTAL && gate(55)) pool?.play(idMove[pack.coerceIn(0, 3)], 0.5f, 0.5f, 1, 0, 1f) }
+    fun click() { if (enabled && ready >= TOTAL && gate(90)) pool?.play(idClick[pack.coerceIn(0, 3)], 0.7f, 0.7f, 1, 0, 1f) }
 
     /** الحزم: 0 الافتراضي (ماريمبا/زجاج)، 1 غَيم (زجاج + قطرة ماء)، 2 مطر (قطرات خفيفة). */
     private fun packs(k: Int): Pair<ShortArray, ShortArray> = when (k) {
         1 -> bloop(1050.0, 1500.0, 0.085, 0.30) to mix(bloop(880.0, 1320.0, 0.14, 0.40), bloop(1250.0, 1750.0, 0.17, 0.36), 0.07)
+        3 -> bloop(2300.0, 1700.0, 0.04, 0.22) to mix(tone(listOf(784.0 to 1.0, 1568.0 to 0.25), 0.13, 0.40), tone(listOf(1174.7 to 1.0, 2349.4 to 0.22, 3520.0 to 0.08), 0.28, 0.40), 0.06)
         2 -> drop(0.035, 2600.0, 0.26) to mix(drop(0.09, 2100.0, 0.42), drop(0.11, 2900.0, 0.36), 0.075)
         else -> tone(listOf(1318.5 to 1.0, 2637.0 to 0.18), 0.055, 0.30) to
             mix(tone(listOf(659.3 to 1.0, 1318.5 to 0.22), 0.16, 0.42), tone(listOf(987.8 to 1.0, 1975.6 to 0.2), 0.20, 0.38), 0.045)

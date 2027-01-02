@@ -437,15 +437,9 @@ fun MainScreen(vm: AppViewModel) {
                     },
                 ) {
                     Box(Modifier.fillMaxSize().then(if (drawer) Modifier.focusProperties { canFocus = false } else Modifier)) {
-                        content(Modifier.fillMaxSize().then(if (feed) Modifier else Modifier.padding(top = 64.dp)).then(throttle))
+                        content(Modifier.fillMaxSize().then(if (feed) Modifier else Modifier.padding(top = 70.dp)).then(throttle))
                     }
-                    if (!feed) {
-                        Focusable(Modifier.align(Alignment.TopStart).padding(top = 14.dp, start = 22.dp), RoundedCornerShape(50), 1.08f, chrome = false, onClick = { drawer = true }) { f ->
-                            Box(Modifier.size(44.dp).clip(RoundedCornerShape(50)).feedGlass(RoundedCornerShape(50), f), contentAlignment = Alignment.Center) {
-                                Icon(Icons.Filled.Menu, null, tint = Color.White, modifier = Modifier.size(24.dp))
-                            }
-                        }
-                    }
+                    if (!feed) HubTopBar(vm, Modifier.align(Alignment.TopCenter))
                     if (drawer) SideDrawer(vm, close)
                 }
             }
@@ -1019,12 +1013,21 @@ fun SettingsTab(vm: AppViewModel) {
         if (!shortScreen) BodyText(if (ar) "اختر قسمًا لعرض إعداداته" else "Pick a section", 13, C.textDim)
         Spacer(Modifier.height(if (shortScreen) 2.dp else 6.dp))
         cats.forEachIndexed { n, label ->
-            PanelItem(label, selected = cat == n, modifier = if (n == cat) Modifier.autoFocus() else Modifier) { cat = n }
+            val sh = RoundedCornerShape(16.dp)
+            Focusable(Modifier.fillMaxWidth().then(if (n == cat) Modifier.autoFocus() else Modifier), sh, 1.03f, chrome = false, onClick = { cat = n }) { f ->
+                Row(
+                    Modifier.fillMaxWidth().clip(sh).background(if (f) Color.White else if (cat == n) Color.White.copy(alpha = 0.14f) else Color.Transparent).padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    if (cat == n && !f) Box(Modifier.size(7.dp).clip(RoundedCornerShape(50)).background(C.accent))
+                    RText(label, 17, if (f) Color.Black else Color.White, bold = cat == n || f, maxLines = 2)
+                }
+            }
         }
       }
       Column(
         Modifier.weight(1f).fillMaxHeight().verticalScroll(rememberScrollState())
-            .clip(RoundedCornerShape(20.dp)).background(tc(0x661C1033)).padding(if (isCompact()) 14.dp else 28.dp),
+            .clip(RoundedCornerShape(24.dp)).background(Brush.verticalGradient(listOf(C.surface.copy(alpha = 0.92f), C.bg2.copy(alpha = 0.94f)))).border(1.dp, Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.22f), Color.White.copy(alpha = 0.04f))), RoundedCornerShape(24.dp)).padding(if (isCompact()) 14.dp else 28.dp),
         verticalArrangement = Arrangement.spacedBy(18.dp),
       ) {
 
@@ -1073,6 +1076,7 @@ fun SettingsTab(vm: AppViewModel) {
 
         RText(if (ar) "الثيم" else "Theme", 22, C.primaryLight, bold = true)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip(if (ar) "🌠 نوفا 2027" else "🌠 Nova 2027", ThemeState.id == Themes.NOVA) { vm.changeTheme(Themes.NOVA) }
             Chip("Ayham Original", ThemeState.id == Themes.ORIGINAL) { vm.changeTheme(Themes.ORIGINAL) }
             Chip("FC Barcelona", ThemeState.id == Themes.BARCELONA) { vm.changeTheme(Themes.BARCELONA) }
             Chip("Dark Mode", ThemeState.id == Themes.DARK) { vm.changeTheme(Themes.DARK) }
@@ -1171,6 +1175,7 @@ fun SettingsTab(vm: AppViewModel) {
             Chip(if (ar) "إيقاف" else "Off", !vm.uiSounds) { vm.changeUiSounds(false) }
         }
         if (vm.uiSounds) FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip(if (ar) "نوفا 2027" else "Nova 2027", vm.uiSoundPack == 3) { vm.changeUiSoundPack(3) }
             Chip(if (ar) "الافتراضي" else "Default", vm.uiSoundPack == 0) { vm.changeUiSoundPack(0) }
             Chip(if (ar) "غَيم" else "Ghaym (clouds)", vm.uiSoundPack == 1) { vm.changeUiSoundPack(1) }
             Chip(if (ar) "مطر" else "Rain", vm.uiSoundPack == 2) { vm.changeUiSoundPack(2) }

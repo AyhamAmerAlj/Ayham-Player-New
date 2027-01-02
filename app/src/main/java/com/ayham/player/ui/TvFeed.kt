@@ -230,7 +230,7 @@ private fun FeedRow(vm: AppViewModel, def: FeedRowDef) {
     }
 }
 
-private fun remainText(vm: AppViewModel, key: String, ar: Boolean): String? {
+internal fun remainText(vm: AppViewModel, key: String, ar: Boolean): String? {
     val p = vm.progressOf(key) ?: return null
     val left = (p.second - p.first) / 60_000L
     if (p.second <= 0 || left <= 0) return null
@@ -312,7 +312,7 @@ fun FeedHome(
             add(FeedRowDef("later", t("watch_later"), vm.later))
         }
     }
-    FeedScreen(vm, hero, rows)
+    HubScreen(vm, hero, rows)
 }
 
 @Composable
@@ -334,5 +334,5 @@ fun FeedBrowse(vm: AppViewModel, kind: Kind) {
             cats.take(16).forEach { c -> add(FeedRowDef("cat_${kind}_${c.id}", c.name, loader = { vm.inCategory(kind, c.id, 30, 0) })) }
         }
     }
-    FeedScreen(vm, hero, rows)
+    HubScreen(vm, hero, rows)
 }

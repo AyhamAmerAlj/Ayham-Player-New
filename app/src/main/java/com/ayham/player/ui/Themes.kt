@@ -51,6 +51,7 @@ object Themes {
     const val BLOOD = "blood"
     const val SNOW = "snow"
     const val AURORA = "aurora"
+    const val NOVA = "nova"
     const val SUNSET = "sunset"
     const val OCEAN = "ocean"
     const val GOLD = "gold"
@@ -68,6 +69,15 @@ object Themes {
         }
     }
 
+    /** هوية 2027: أزرق منتصف الليل عميق مع تمييز سماوي وتوهج بنفسجي. */
+    val nova = Palette(
+        id = NOVA,
+        bg = Color(0xFF050814), bg2 = Color(0xFF0A1024), surface = Color(0xFF121A36), surfaceHi = Color(0xFF1C2850),
+        primary = Color(0xFF5B8CFF), primaryLight = Color(0xFFA9C4FF), accent = Color(0xFF7DF9FF),
+        text = Color(0xFFF4F7FF), textDim = Color(0xFF9AA6C8), danger = Color(0xFFFF6B8B), ok = Color(0xFF5EEAD4),
+        stripe = listOf(Color(0xFF3B5BDB), Color(0xFF7DF9FF)), glow = Color(0xFF5B8CFF),
+        recolor = hueMap(224f),
+    )
     val aurora = Palette(
         id = AURORA,
         bg = Color(0xFF04120F), bg2 = Color(0xFF0A1F1A), surface = Color(0xFF10302A), surfaceHi = Color(0xFF18453D),
@@ -336,7 +346,7 @@ object Themes {
         glow = Color(0xFF3FA9F5),
     )
 
-    val all: List<Palette> = listOf(original, barcelona, dark, light, ayham, royal, vic11, cy19, blood, snow, aurora, sunset, ocean, gold)
+    val all: List<Palette> = listOf(original, barcelona, dark, light, ayham, royal, vic11, cy19, blood, snow, nova, aurora, sunset, ocean, gold)
 
     fun byId(id: String): Palette = all.firstOrNull { it.id == id } ?: original
 }

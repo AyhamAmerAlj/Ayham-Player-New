@@ -288,7 +288,7 @@ class Store(private val ctx: Context) {
         set(v) { sp.edit().putBoolean("ui_sounds", v).apply() }
 
     var uiSoundPack: Int
-        get() = sp.getInt("ui_sound_pack", 0)
+        get() = sp.getInt("ui_sound_pack", 3)
         set(v) { sp.edit().putInt("ui_sound_pack", v).apply() }
 
     var clockWeather: Boolean
